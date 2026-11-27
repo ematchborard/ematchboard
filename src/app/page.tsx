@@ -3,6 +3,7 @@ import { GAMES } from "@/lib/games";
 import { getMatches, hasApiToken } from "@/lib/pandascore";
 import { getStartggMatches, type StartggGameSlug } from "@/lib/startgg";
 import { getBigMatchesToday } from "@/lib/featured";
+import type { Match } from "@/lib/types";
 import {
   parseDateParam,
   parseOffset,
@@ -12,6 +13,51 @@ import {
 import BigMatchGrid, { type BigMatchItem } from "@/components/BigMatchGrid";
 import HomeOverview from "@/components/HomeOverview";
 import ViewTabs from "@/components/ViewTabs";
+
+// ホームのカード(MatchRow/TournamentGroups/MonthSummaryList)が実際に読む
+// フィールドだけを残して、クライアントへ送るRSCペイロードを削る。PandaScore
+// の生レスポンスはvideogame/modified_at/games詳細など未使用フィールドを
+// 多数含み、Match型にキャストしても実行時にはそのまま残っているため、
+// ここで明示的にオブジェクトを再構築して切り落とす(2026-11-27、ホームの
+// RSCペイロードが1.1MB・97%がMatchデータになっていた問題への対応)。
+function toLeanMatch(m: Match): Match {
+  return {
+    id: m.id,
+    name: "",
+    status: m.status,
+    begin_at: m.begin_at,
+    number_of_games: m.number_of_games,
+    league: {
+      id: m.league.id,
+      name: m.league.name,
+      image_url: m.league.image_url,
+    },
+    serie: { id: m.serie.id, full_name: m.serie.full_name },
+    tournament: {
+      id: m.tournament.id,
+      name: m.tournament.name,
+      tier: m.tournament.tier,
+    },
+    opponents: m.opponents.map((o) => ({
+      opponent: o.opponent
+        ? {
+            id: o.opponent.id,
+            name: o.opponent.name,
+            acronym: o.opponent.acronym,
+            image_url: o.opponent.image_url,
+          }
+        : null,
+    })) as Match["opponents"],
+    results: m.results.map((r) => ({ team_id: r.team_id, score: r.score })),
+    winner_id: m.winner_id,
+    streams_list: m.streams_list.map((s) => ({
+      main: s.main,
+      official: s.official,
+      language: s.language,
+      raw_url: s.raw_url,
+    })),
+  };
+}
 
 // 総合ホーム: 全ゲームの試合をサーバー側でまとめて取得し、
 // どのゲームを表示するか(フォロー)はクライアント側で絞り込む。
@@ -39,10 +85,12 @@ async function HomeMatchData({
   const perGame = await Promise.all(
     GAMES.filter((g) => !g.eventsOnly).map(async (g) => ({
       slug: g.slug,
-      matches: await (g.liveSource === "startgg"
-        ? getStartggMatches(g.slug as StartggGameSlug, from, to)
-        : getMatches(g.slug, from, to)
-      ).catch(() => []),
+      matches: (
+        await (g.liveSource === "startgg"
+          ? getStartggMatches(g.slug as StartggGameSlug, from, to)
+          : getMatches(g.slug, from, to)
+        ).catch(() => [])
+      ).map(toLeanMatch),
     }))
   );
 
