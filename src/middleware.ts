@@ -18,7 +18,12 @@ import { isMarkedUnavailable } from "@/lib/unavailable-flag";
 // この上書きの影響を受けず機能する)。
 
 export const config = {
-  matcher: ["/:game/match/:id", "/:game/team/:id", "/:game/tournament/:id"],
+  matcher: [
+    "/:game/match/:id",
+    "/:game/team/:id",
+    "/:game/tournament/:id",
+    "/:game/event/:id",
+  ],
 };
 
 const RETRY_AFTER_SECONDS = 600;

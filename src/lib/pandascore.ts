@@ -329,12 +329,15 @@ export async function getTeamRecentMatches(id: number): Promise<Match[] | null> 
 }
 
 // シリーズ = 大会の1開催全体 (EWC 2026 など)
-export async function getSerie(id: number): Promise<Serie | null> {
-  if (!hasApiToken()) return mockSerie(id);
+export async function getSerie(id: number): Promise<SingleFetchResult<Serie>> {
+  if (!hasApiToken()) {
+    const mock = mockSerie(id);
+    return mock ? { kind: "ok", data: mock } : { kind: "not_found" };
+  }
   try {
-    return await psFetch<Serie>(`/series/${id}`);
-  } catch {
-    return null;
+    return { kind: "ok", data: await psFetch<Serie>(`/series/${id}`) };
+  } catch (err) {
+    return { kind: classifyFailure(err) };
   }
 }
 

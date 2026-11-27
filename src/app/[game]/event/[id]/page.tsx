@@ -13,8 +13,11 @@ import {
   getStartggSerieTournaments,
 } from "@/lib/startgg";
 import { jsonLdString } from "@/lib/seo";
+import type { Match, Serie, Tournament } from "@/lib/types";
+import { markUnavailable } from "@/lib/unavailable-flag";
 import StageTabs from "@/components/StageTabs";
 import TournamentSchedule from "@/components/TournamentSchedule";
+import UpstreamUnavailable from "@/components/UpstreamUnavailable";
 
 // 大会全体ページ (例: EWC 2026 の全体)。
 // 全ステージ横断の日程を出し、StageTabs から各ステージ(Group A / Playoffs 等)へ。
@@ -30,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const serie =
     config?.liveSource === "startgg"
       ? await getStartggSerie(Number(id))
-      : await getSerie(Number(id));
+      : await getSerie(Number(id)).then((r) => (r.kind === "ok" ? r.data : null));
   const title = serie
     ? `${serie.league?.name ?? ""} ${serie.full_name ?? ""}`.trim()
     : "Event";
@@ -46,19 +49,34 @@ export default async function EventPage({ params }: Props) {
   const id = Number(idParam);
   if (!config || !Number.isFinite(id)) notFound();
 
-  const [serie, stages, matches] =
-    config.liveSource === "startgg"
-      ? await Promise.all([
-          getStartggSerie(id),
-          getStartggSerieTournaments(id),
-          getStartggSerieMatches(id),
-        ])
-      : await Promise.all([
-          getSerie(id),
-          getSerieTournaments(id),
-          getSerieMatches(id),
-        ]);
-  if (!serie) notFound();
+  let serie: Serie;
+  let stages: Tournament[];
+  let matches: Match[];
+  if (config.liveSource === "startgg") {
+    const [s, st, m] = await Promise.all([
+      getStartggSerie(id),
+      getStartggSerieTournaments(id),
+      getStartggSerieMatches(id),
+    ]);
+    if (!s) notFound();
+    serie = s;
+    stages = st;
+    matches = m;
+  } else {
+    const [serieResult, st, m] = await Promise.all([
+      getSerie(id),
+      getSerieTournaments(id),
+      getSerieMatches(id),
+    ]);
+    if (serieResult.kind === "not_found") notFound();
+    if (serieResult.kind === "unavailable") {
+      await markUnavailable(`/${config.slug}/event/${id}`);
+      return <UpstreamUnavailable />;
+    }
+    serie = serieResult.data;
+    stages = st;
+    matches = m;
+  }
 
   const title = `${serie.league?.name ?? ""} ${serie.full_name ?? ""}`.trim();
   const dateFormat = new Intl.DateTimeFormat("en", {
