@@ -76,6 +76,63 @@ const MEM_TTL_MS = 5 * 60_000;
 const EDGE_TTL_SEC = 300;
 const STALE_TTL_SEC = 24 * 60 * 60; // 上流障害時の最終手段。24時間は古くても空よりマシ
 
+// 単発リソース(試合/チーム/大会/シリーズ)はさらに「最後に成功した内容」を専用キーで
+// 保存し、状態に応じた期間だけ失敗時のフォールバックに使う(2026-11-29、PandaScoreの
+// レート制限時にeventページの大半が503になる件への対応)。終了済みは結果が二度と
+// 変わらないので長め(7日)、未来の大会は数分単位では変わらないので中間(1時間)、
+// 開催中はスコアが動くので短め(3分。これより古いデータを「現在の状態」として出す方が
+// 逆に害になる)。ここも書き込み上限の無いCache API(edge-cache.ts)に置く —
+// KVに置くと上のSTALE_TTL_SECの所で触れた2026-10-22の教訓(Googlebotの巡回量に
+// 比例した書き込みでKVの1,000回/日を使い切る)を再現してしまうため。この4つの
+// 単発リソースについては上の③(flat 24時間のstale:キャッシュ)は使わず
+// (psFetchにuseGenericStale=falseを渡し、失敗をそのままthrowさせる)、代わりに
+// こちらの状態別キャッシュをフォールバックとして使う
+const LAST_GOOD_TTL_FINISHED_SEC = 7 * 24 * 60 * 60;
+const LAST_GOOD_TTL_FUTURE_SEC = 60 * 60;
+const LAST_GOOD_TTL_LIVE_SEC = 3 * 60;
+
+function lastGoodCacheKey(kind: string, id: number): string {
+  return `https://edge-cache.internal/last-good/${kind}/${id}`;
+}
+
+async function withLastGoodFallback<T>(
+  kind: string,
+  id: number,
+  ttlFor: (data: T) => number,
+  fetcher: () => Promise<T>
+): Promise<SingleFetchResult<T>> {
+  const key = lastGoodCacheKey(kind, id);
+  try {
+    const data = await fetcher();
+    await edgeCachePut(key, JSON.stringify(data), ttlFor(data));
+    return { kind: "ok", data };
+  } catch (err) {
+    // 本当に存在しない(404)ならキャッシュを掘っても意味が無い(呼び出し側で
+    // notFound()にしてもらう)。429/5xx等の一時的な失敗の時だけ最後の成功データを使う
+    if (classifyFailure(err) === "not_found") return { kind: "not_found" };
+    const stale = await edgeCacheGet<T>(key);
+    return stale !== null ? { kind: "ok", data: stale } : { kind: "unavailable" };
+  }
+}
+
+function tournamentOrSerieTtl(data: { begin_at: string | null; end_at: string | null }): number {
+  const now = Date.now();
+  const end = data.end_at ? Date.parse(data.end_at) : NaN;
+  if (!Number.isNaN(end) && end < now) return LAST_GOOD_TTL_FINISHED_SEC;
+  const begin = data.begin_at ? Date.parse(data.begin_at) : NaN;
+  if (!Number.isNaN(begin) && begin > now) return LAST_GOOD_TTL_FUTURE_SEC;
+  return LAST_GOOD_TTL_LIVE_SEC;
+}
+
+function matchTtl(data: MatchDetail): number {
+  // canceled/postponedも結果(状態)が変わらなくなっているのでfinished同様に長め
+  if (data.status === "finished" || data.status === "canceled" || data.status === "postponed") {
+    return LAST_GOOD_TTL_FINISHED_SEC;
+  }
+  if (data.status === "running") return LAST_GOOD_TTL_LIVE_SEC;
+  return LAST_GOOD_TTL_FUTURE_SEC;
+}
+
 // today-snapshot.ts/worlds-snapshot.tsがCronのスナップショットを読み書きするのに
 // 使う共通アクセサ。この層(fetchByUrl)自体はもうKVを使わない
 export async function kvCache(): Promise<KVNamespace | undefined> {
@@ -95,10 +152,14 @@ async function readStale<T>(staleKey: string, hit: { data: unknown } | undefined
   return edgeCacheGet<T>(staleKey);
 }
 
-function psFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+function psFetch<T>(
+  path: string,
+  params: Record<string, string> = {},
+  useGenericStale = true
+): Promise<T> {
   const query = new URLSearchParams(params).toString();
   const url = `${API_BASE}${path}${query ? `?${query}` : ""}`;
-  return fetchByUrl(url, path) as Promise<T>;
+  return fetchByUrl(url, path, useGenericStale) as Promise<T>;
 }
 
 // URL文字列だけをキーにリクエスト単位でメモ化(React cache)。generateMetadataと
@@ -109,61 +170,73 @@ function psFetch<T>(path: string, params: Record<string, string> = {}): Promise<
 // オブジェクト引数を参照一致でしか見ないため(paramsは呼び出しごとに新しいオブジェクトなので
 // そのままだとキャッシュが効かない)。モジュール読み込み時に1回だけcache()するよう
 // トップレベルで定義すること(呼び出しのたびに作るとキャッシュの意味が無くなる)
-const fetchByUrl = cache(async (url: string, path: string): Promise<unknown> => {
-  const staleKey = `stale:${url}`;
+const fetchByUrl = cache(
+  async (url: string, path: string, useGenericStale: boolean): Promise<unknown> => {
+    const staleKey = `stale:${url}`;
 
-  const hit = memCache.get(url);
-  if (hit && hit.expires > Date.now()) return hit.data;
+    const hit = memCache.get(url);
+    if (hit && hit.expires > Date.now()) return hit.data;
 
-  // Cache API(拠点ローカル、書き込み上限なし)
-  const cached = await edgeCacheGet<unknown>(url);
-  if (cached !== null) {
-    memCache.set(url, { expires: Date.now() + MEM_TTL_MS, data: cached, raw: JSON.stringify(cached) });
-    return cached;
-  }
-
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${process.env.PANDASCORE_TOKEN}`,
-        Accept: "application/json",
-      },
-      // Node/Vercel環境ではこれが5分キャッシュとして効く
-      next: { revalidate: 300 },
-    });
-  } catch (err) {
-    const stale = await readStale<unknown>(staleKey, hit);
-    if (stale !== null) return stale;
-    throw err;
-  }
-
-  console.log(
-    `[pandascore] ${res.status} ${path} remaining=${res.headers.get("x-rate-limit-remaining") ?? "?"}`
-  );
-
-  if (!res.ok) {
-    const stale = await readStale<unknown>(staleKey, hit);
-    if (stale !== null) return stale;
-    throw new PandaScoreError(res.status, path);
-  }
-  const data: unknown = await res.json();
-  const raw = JSON.stringify(data);
-
-  memCache.set(url, { expires: Date.now() + MEM_TTL_MS, data, raw });
-  if (memCache.size > 500) {
-    for (const [k, v] of memCache) {
-      if (v.expires < Date.now()) memCache.delete(k);
+    // Cache API(拠点ローカル、書き込み上限なし)
+    const cached = await edgeCacheGet<unknown>(url);
+    if (cached !== null) {
+      memCache.set(url, { expires: Date.now() + MEM_TTL_MS, data: cached, raw: JSON.stringify(cached) });
+      return cached;
     }
-  }
 
-  // Cache APIは書き込み回数の上限が無いので、KVのような間引きは不要
-  await Promise.all([
-    edgeCachePut(url, raw, EDGE_TTL_SEC),
-    edgeCachePut(staleKey, raw, STALE_TTL_SEC),
-  ]);
-  return data;
-});
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${process.env.PANDASCORE_TOKEN}`,
+          Accept: "application/json",
+        },
+        // Node/Vercel環境ではこれが5分キャッシュとして効く
+        next: { revalidate: 300 },
+      });
+    } catch (err) {
+      if (useGenericStale) {
+        const stale = await readStale<unknown>(staleKey, hit);
+        if (stale !== null) return stale;
+      }
+      throw err;
+    }
+
+    console.log(
+      `[pandascore] ${res.status} ${path} remaining=${res.headers.get("x-rate-limit-remaining") ?? "?"}`
+    );
+
+    if (!res.ok) {
+      if (useGenericStale) {
+        const stale = await readStale<unknown>(staleKey, hit);
+        if (stale !== null) return stale;
+      }
+      throw new PandaScoreError(res.status, path);
+    }
+    const data: unknown = await res.json();
+    const raw = JSON.stringify(data);
+
+    memCache.set(url, { expires: Date.now() + MEM_TTL_MS, data, raw });
+    if (memCache.size > 500) {
+      for (const [k, v] of memCache) {
+        if (v.expires < Date.now()) memCache.delete(k);
+      }
+    }
+
+    // Cache APIは書き込み回数の上限が無いので、KVのような間引きは不要。
+    // useGenericStale=falseの呼び出し元(getTournament/getSerie/getTeam/getMatch)は
+    // 自前の状態別last-goodキャッシュを使うので、冗長なstale:コピーの書き込みは省く
+    if (useGenericStale) {
+      await Promise.all([
+        edgeCachePut(url, raw, EDGE_TTL_SEC),
+        edgeCachePut(staleKey, raw, STALE_TTL_SEC),
+      ]);
+    } else {
+      await edgeCachePut(url, raw, EDGE_TTL_SEC);
+    }
+    return data;
+  }
+);
 
 export async function getMatches(
   gameSlug: string,
@@ -209,11 +282,9 @@ export async function getTournament(id: number): Promise<SingleFetchResult<Tourn
     const mock = mockTournament(id);
     return mock ? { kind: "ok", data: mock } : { kind: "not_found" };
   }
-  try {
-    return { kind: "ok", data: await psFetch<Tournament>(`/tournaments/${id}`) };
-  } catch (err) {
-    return { kind: classifyFailure(err) };
-  }
+  return withLastGoodFallback("tournament", id, tournamentOrSerieTtl, () =>
+    psFetch<Tournament>(`/tournaments/${id}`, {}, false)
+  );
 }
 
 // ゲームをまたいで開催中(tier s/a)の大会を横断取得(ホームのビッグマッチ/
@@ -285,15 +356,13 @@ export async function getMatch(id: number): Promise<SingleFetchResult<MatchDetai
   const cached = await edgeCacheGet<MatchDetail>(finishedMatchCacheKey(id));
   if (cached) return { kind: "ok", data: cached };
 
-  try {
-    const match = await psFetch<MatchDetail>(`/matches/${id}`);
-    if (match.status === "finished") {
-      await edgeCachePut(finishedMatchCacheKey(id), JSON.stringify(match), FINISHED_MATCH_TTL_SEC);
-    }
-    return { kind: "ok", data: match };
-  } catch (err) {
-    return { kind: classifyFailure(err) };
+  const result = await withLastGoodFallback("match", id, matchTtl, () =>
+    psFetch<MatchDetail>(`/matches/${id}`, {}, false)
+  );
+  if (result.kind === "ok" && result.data.status === "finished") {
+    await edgeCachePut(finishedMatchCacheKey(id), JSON.stringify(result.data), FINISHED_MATCH_TTL_SEC);
   }
+  return result;
 }
 
 // 試合ページ単位ではなくチームID単位でCache APIに6時間キャッシュする。
@@ -334,11 +403,9 @@ export async function getSerie(id: number): Promise<SingleFetchResult<Serie>> {
     const mock = mockSerie(id);
     return mock ? { kind: "ok", data: mock } : { kind: "not_found" };
   }
-  try {
-    return { kind: "ok", data: await psFetch<Serie>(`/series/${id}`) };
-  } catch (err) {
-    return { kind: classifyFailure(err) };
-  }
+  return withLastGoodFallback("serie", id, tournamentOrSerieTtl, () =>
+    psFetch<Serie>(`/series/${id}`, {}, false)
+  );
 }
 
 // シリーズ配下のステージ一覧 (Group A / Group B / Playoffs など)
@@ -397,11 +464,11 @@ export async function getTeam(id: number): Promise<SingleFetchResult<TeamDetail>
     const mock = mockTeam(id);
     return mock ? { kind: "ok", data: mock } : { kind: "not_found" };
   }
-  try {
-    return { kind: "ok", data: await psFetch<TeamDetail>(`/teams/${id}`) };
-  } catch (err) {
-    return { kind: classifyFailure(err) };
-  }
+  // チーム情報に「開催中/終了」のような状態はないので、常に長め(7日)でよい
+  // (選手の移籍等で多少古くなっても、PandaScore障害中は空表示/503より無難)
+  return withLastGoodFallback("team", id, () => LAST_GOOD_TTL_FINISHED_SEC, () =>
+    psFetch<TeamDetail>(`/teams/${id}`, {}, false)
+  );
 }
 
 export async function getTeamMatches(
