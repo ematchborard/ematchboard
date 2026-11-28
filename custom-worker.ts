@@ -92,6 +92,44 @@ async function fetchWithFinishedMatchCache(
   return response;
 }
 
+// イベントページ(/[game]/event/[id])がPandaScoreの一時的な取得失敗を検知した時、
+// ページ本体(src/app/[game]/event/[id]/page.tsx)はnotFound()を呼ばず
+// <UpstreamUnavailable/>を返す(unavailable-flag.tsのmarkUnavailable()で
+// 10分フラグも立てる)。ただしNext.jsのpage.tsxからは任意のHTTPステータスを
+// 直接返す手段が無いため、このままだと1回目のアクセスだけ200になってしまう
+// (2回目以降はsrc/middleware.tsがフラグを見て503を返す)。本物のソフト404
+// (200+エラー文言)としてGoogleに誤解されないよう、1回目から503+Retry-Afterに
+// 揃えるため、応答本文のdata-em-unavailableマーカー(UpstreamUnavailable.tsx)
+// をWorker側で見てここで書き換える(2026-11-29)。既存のfetchWithFinishedMatchCache
+// には手を入れず、その戻り値を包むだけに留める。
+const EVENT_PATH_RE = /^\/[^/]+\/event\/\d+$/;
+const UNAVAILABLE_RETRY_AFTER_SECONDS = 600;
+const UNAVAILABLE_MARKER = 'data-em-unavailable="1"';
+
+async function fetchWithEventUnavailableFix(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
+  const response = await fetchWithFinishedMatchCache(request, env, ctx);
+  if (request.method !== "GET" || response.status !== 200) return response;
+
+  const url = new URL(request.url);
+  if (!EVENT_PATH_RE.test(url.pathname)) return response;
+
+  let body: string;
+  try {
+    body = await response.clone().text();
+  } catch {
+    return response;
+  }
+  if (!body.includes(UNAVAILABLE_MARKER)) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set("Retry-After", String(UNAVAILABLE_RETRY_AFTER_SECONDS));
+  return new Response(body, { status: 503, headers });
+}
+
 async function runSnapshotJob(env: Env): Promise<void> {
   if (!env.PANDASCORE_TOKEN) {
     console.error("[cron] PANDASCORE_TOKEN not set, skipping");
@@ -163,7 +201,7 @@ async function runWorldsRecentFormJob(env: Env): Promise<void> {
 // 2つのtriggerの発火タイミングを重ねない("*/5 * * * *"の0分と衝突しない
 // "7 * * * *"を使う)ことの両方で再発を防いでいる
 export default {
-  fetch: fetchWithFinishedMatchCache,
+  fetch: fetchWithEventUnavailableFix,
   async scheduled(event, env: Env, ctx) {
     if (event.cron === "*/5 * * * *") {
       ctx.waitUntil(runSnapshotJob(env));
