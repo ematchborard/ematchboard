@@ -24,11 +24,17 @@
   "triggers": {
     "crons": ["*/5 * * * *", "7 * * * *"]
   },
-  // Cronが書くスナップショット(今日の試合・Worldsのserie/tournaments/matches)
-  // 専用。それ以外の試合/チーム/大会データのキャッシュはCache API
-  // (caches.default、拠点ごと)を使う — 以前はこちらもKVだったが、
-  // アクセス頻度に比例して無料枠(書き込み1,000回/日)を使い切る不具合が
-  // あったため2026-10-22にCache APIへ戻した(詳細はlib/edge-cache.ts参照)。
+  // Cronが書くスナップショット(今日の試合・Worldsのserie/tournaments/matches)用。
+  // それ以外の試合/チーム/大会データのキャッシュはCache API(caches.default、
+  // 拠点ごと)を使う — 以前はこちらもKVだったが、アクセス頻度に比例して無料枠
+  // (書き込み1,000回/日)を使い切る不具合があったため2026-10-22にCache APIへ
+  // 戻した(詳細はlib/edge-cache.ts参照)。
+  // 例外: src/app/sitemap.tsの「前回成功したイベントURL一覧」(sitemap-events:v1)
+  // はここ(KV)に置く。キーが1つだけで書き込み頻度もrevalidate(1時間)に比例する
+  // だけなので、上記の「ページ数×アクセス数」で枯渇した問題とは事情が異なり、
+  // かつCache APIの拠点ローカル性(海外からのGooglebotには日本で温めたキャッシュが
+  // 効かない)を避けたいため、sitemapのような全拠点で一致させたい単一リソースは
+  // KVの方が適している(2026-11-29)
   // Cloudflareダッシュボード → Storage & Databases → KV で
   // 新規Namespaceを作成し、そのIDを id に設定すること
   "kv_namespaces": [

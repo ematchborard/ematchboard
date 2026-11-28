@@ -277,6 +277,39 @@ export async function getMatches(
   return all;
 }
 
+// getMatches()のsitemap.ts専用版。getMatches()は失敗時も例外を投げず(空の)配列を
+// 返すため、呼び出し側は「本当に0件」と「取得失敗で空」を区別できない。
+// sitemap.tsは取得失敗時に前回成功したイベント一覧へフォールバックする必要が
+// あるため、1ページ目の取得に失敗したかどうかをokで呼び出し側に伝える
+// (today-snapshot.tsのfetchGameMatchesと同じ「1ページ目から失敗なら完全失敗」基準)
+export async function getMatchesWithStatus(
+  gameSlug: string,
+  from: Date,
+  to: Date
+): Promise<{ matches: Match[]; ok: boolean }> {
+  if (!hasApiToken()) {
+    return { matches: await getMatches(gameSlug, from, to), ok: true };
+  }
+  const all: Match[] = [];
+  for (let page = 1; page <= 5; page++) {
+    let batch: Match[];
+    try {
+      batch = await psFetch<Match[]>(`/${gameSlug}/matches`, {
+        "range[begin_at]": `${from.toISOString()},${to.toISOString()}`,
+        sort: "begin_at",
+        per_page: "100",
+        page: String(page),
+      });
+    } catch (err) {
+      console.error(`getMatchesWithStatus(${gameSlug}) page ${page} failed:`, err);
+      return { matches: all, ok: page > 1 };
+    }
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return { matches: all, ok: true };
+}
+
 export async function getTournament(id: number): Promise<SingleFetchResult<Tournament>> {
   if (!hasApiToken()) {
     const mock = mockTournament(id);
