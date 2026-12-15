@@ -310,6 +310,55 @@ export async function getMatchesWithStatus(
   return { matches: all, ok: true };
 }
 
+// ゲームページのDayビューが「当日0件」の時のフォールバック用。対象日に試合が
+// 無いだけの空ページ(Googlebotの巡回タイミングによっては毎回これになりうる)が
+// Search Consoleで「ソフト404」判定を受け、/lol・/owが検索に出なくなった問題
+// への対応(2026-12-16)。当日の表示とは別に「直近の次の試合」「直近の結果」を
+// 常時取得し、当日が空の時だけページ側で出す
+const SCHEDULE_FALLBACK_LIMIT = 10;
+
+export async function getUpcomingMatches(
+  gameSlug: string,
+  limit = SCHEDULE_FALLBACK_LIMIT
+): Promise<Match[]> {
+  if (!hasApiToken()) {
+    const now = Date.now();
+    return mockMatches(gameSlug)
+      .filter((m) => m.begin_at && Date.parse(m.begin_at) > now)
+      .sort((a, b) => Date.parse(a.begin_at!) - Date.parse(b.begin_at!))
+      .slice(0, limit);
+  }
+  try {
+    return await psFetch<Match[]>(`/${gameSlug}/matches/upcoming`, {
+      sort: "begin_at",
+      per_page: String(limit),
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function getPastMatches(
+  gameSlug: string,
+  limit = SCHEDULE_FALLBACK_LIMIT
+): Promise<Match[]> {
+  if (!hasApiToken()) {
+    const now = Date.now();
+    return mockMatches(gameSlug)
+      .filter((m) => m.begin_at && Date.parse(m.begin_at) <= now)
+      .sort((a, b) => Date.parse(b.begin_at!) - Date.parse(a.begin_at!))
+      .slice(0, limit);
+  }
+  try {
+    return await psFetch<Match[]>(`/${gameSlug}/matches/past`, {
+      sort: "-begin_at",
+      per_page: String(limit),
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function getTournament(id: number): Promise<SingleFetchResult<Tournament>> {
   if (!hasApiToken()) {
     const mock = mockTournament(id);

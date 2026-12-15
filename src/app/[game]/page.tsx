@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getGame } from "@/lib/games";
-import { getMatches, hasApiToken } from "@/lib/pandascore";
+import { getMatches, getPastMatches, getUpcomingMatches, hasApiToken } from "@/lib/pandascore";
 import { getStartggMatches, type StartggGameSlug } from "@/lib/startgg";
 import {
   parseDateParam,
@@ -10,12 +10,16 @@ import {
   rangeFor,
 } from "@/lib/range";
 import { eventsForGame } from "@/lib/manual-events";
+import { getGameDescription } from "@/lib/game-descriptions";
 import { topEventNames } from "@/lib/seo";
+import type { Match } from "@/lib/types";
 import EventList from "@/components/EventList";
 import MatchList from "@/components/MatchList";
 import MonthOverview from "@/components/MonthOverview";
 import ViewTabs from "@/components/ViewTabs";
 import WeekSchedule from "@/components/WeekSchedule";
+
+const WIDE_WINDOW_MS = 60 * 86_400_000; // start.gg採用タイトルのフォールバック用(前後60日)
 
 // searchParams を読むのでこのページは毎リクエスト描画になるが、
 // PandaScore への実リクエストは pandascore.ts 側の fetch キャッシュ(5分)で抑えられる。
@@ -71,6 +75,39 @@ export default async function GamePage({ params, searchParams }: Props) {
       : await getMatches(config.slug, from, to);
   const basePath = `/${config.slug}`;
   const topEvents = topEventNames(matches, config.slug);
+  const description = getGameDescription(config.slug);
+
+  // Dayビューで当日の試合が0件の時に備え、「次の試合」「直近の結果」を
+  // 常に用意しておく(当日が空かどうかはユーザーのタイムゾーンで決まるため
+  // クライアント側=MatchListでしか判定できない。詳細はlib/pandascore.tsの
+  // SCHEDULE_FALLBACK_LIMIT付近のコメント参照)
+  let upcoming: Match[] = [];
+  let recent: Match[] = [];
+  if (view === "day") {
+    if (config.liveSource === "startgg") {
+      const wideFrom = new Date(Date.now() - WIDE_WINDOW_MS);
+      const wideTo = new Date(Date.now() + WIDE_WINDOW_MS);
+      const wide = await getStartggMatches(
+        config.slug as StartggGameSlug,
+        wideFrom,
+        wideTo
+      ).catch(() => [] as Match[]);
+      const now = Date.now();
+      upcoming = wide
+        .filter((m) => m.begin_at && Date.parse(m.begin_at) > now)
+        .sort((a, b) => Date.parse(a.begin_at!) - Date.parse(b.begin_at!))
+        .slice(0, 10);
+      recent = wide
+        .filter((m) => m.begin_at && Date.parse(m.begin_at) <= now)
+        .sort((a, b) => Date.parse(b.begin_at!) - Date.parse(a.begin_at!))
+        .slice(0, 10);
+    } else {
+      [upcoming, recent] = await Promise.all([
+        getUpcomingMatches(config.slug),
+        getPastMatches(config.slug),
+      ]);
+    }
+  }
 
   return (
     <div>
@@ -102,6 +139,14 @@ export default async function GamePage({ params, searchParams }: Props) {
           </p>
         </div>
       </div>
+      {description && (
+        <div className="mb-4 rounded-xl border border-border-subtle bg-surface px-4 py-3 text-xs leading-relaxed text-muted">
+          <p lang="ja">{description.ja}</p>
+          <p lang="en" className="mt-1">
+            {description.en}
+          </p>
+        </div>
+      )}
       {config.liveSource !== "startgg" && !hasApiToken() && (
         <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
           サンプルデータを表示中 — <code>.env.local</code> に{" "}
@@ -115,6 +160,8 @@ export default async function GamePage({ params, searchParams }: Props) {
           gameSlug={config.slug}
           basePath={basePath}
           selectedDate={dateStr}
+          upcoming={upcoming}
+          recent={recent}
         />
       )}
       {view === "week" && (

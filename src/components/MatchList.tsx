@@ -15,11 +15,17 @@ export default function MatchList({
   gameSlug,
   basePath,
   selectedDate,
+  upcoming = [],
+  recent = [],
 }: {
   matches: Match[];
   gameSlug: string;
   basePath: string;
   selectedDate: string | null;
+  // 当日0件の時のフォールバック(次の試合/直近の結果)。Googlebotが試合の無い日に
+  // 巡回してもページが実質空にならないようにするため(2026-12-16、ソフト404対応)
+  upcoming?: Match[];
+  recent?: Match[];
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -41,6 +47,29 @@ export default function MatchList({
   const dayMatches = matches.filter(
     (m) => m.begin_at && localDayStart(new Date(m.begin_at)) === selectedStart
   );
+
+  if (dayMatches.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        <DateNav basePath={basePath} selectedDate={effectiveDate} />
+        <p className="rounded-lg bg-surface px-3 py-2 text-xs text-muted">
+          No matches on this day.
+        </p>
+        {upcoming.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-sm font-semibold">Next matches</h2>
+            <TournamentGroups matches={upcoming} gameSlug={gameSlug} />
+          </section>
+        )}
+        {recent.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-sm font-semibold">Recent results</h2>
+            <TournamentGroups matches={recent} gameSlug={gameSlug} />
+          </section>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
