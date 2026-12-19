@@ -82,7 +82,7 @@ export default function TournamentGroups({
       {groups.map((group) => (
         <section
           key={group.key}
-          className="overflow-hidden rounded-xl border border-border-subtle bg-surface"
+          className="overflow-hidden rounded-[18px] border border-border-subtle bg-surface"
         >
           <Link
             href={`/${gameSlug}/event/${group.serieId}`}
@@ -96,7 +96,7 @@ export default function TournamentGroups({
                 className="h-8 w-8 shrink-0 object-contain"
               />
             ) : (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-[10px] font-bold text-muted">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-[10px] font-bold text-accent">
                 {group.label.slice(0, 2).toUpperCase()}
               </span>
             )}
@@ -113,7 +113,7 @@ export default function TournamentGroups({
               {group.matches.length} ›
             </span>
           </Link>
-          <div className="divide-y divide-border-subtle">
+          <div className="divide-y divide-divider">
             {group.matches
               .slice(0, maxMatchesPerGroup ?? Infinity)
               .map((m) => (

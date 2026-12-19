@@ -1,46 +1,68 @@
 @import "tailwindcss";
 
-/* デフォルトはダーク(esports系の定番)。ライトは data-theme="light" で切替 */
+/* 「藍×朱」配色(2026-12-20、デザイン一式はDownloads/emb_favicon参照)。
+   デフォルトはダーク(藍)、ライトは data-theme="light" で切替。
+   --brand は後方互換のエイリアス(既存コードのtext-brand/bg-brand等を
+   変えずに済むよう残している。新しい --accent と同じ値を指す) */
 :root {
-  --background: #12161f;
-  --surface: #1a212e;
-  --surface-hover: #212a3a;
-  --border: #2c3548;
-  --foreground: #e8ebf2;
-  --muted: #8b94a7;
-  --brand: #22d3ee;
-  --live: #f43f5e;
+  --bg: #12213d;
+  --surface: #172947;
+  --surface-hover: #22365c;
+  --surface-2: #1f3356;
+  --featured: #142645;
+  --border: #2a4068;
+  --divider: #1c3052;
+  --text: #f3eee4;
+  --muted: #a6b1c8;
+  --dim: #74839f;
+  --loser: #8794b0;
+  --accent: #ef6a32;
+  --accent-text: #12213d;
+  --live: #e0243f;
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --background: #f3f5f9;
+  --bg: #f6f2ea;
   --surface: #ffffff;
-  --surface-hover: #e9edf4;
-  --border: #dbe1eb;
-  --foreground: #182234;
-  --muted: #5d6a80;
-  --brand: #0e7490; /* 白背景でも読めるよう暗めのシアン */
-  --live: #e11d48;
+  --surface-hover: #f2ecde;
+  --surface-2: #eee8dc;
+  --featured: #ffffff;
+  --border: #ded6c6;
+  --divider: #ece5d7;
+  --text: #12213d;
+  --muted: #5b6680;
+  --dim: #868fa2;
+  --loser: #6b748a;
+  --accent: #b8441a; /* 白背景でも読めるよう濃い朱 */
+  --accent-text: #ffffff;
+  --live: #e0243f;
   color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
+  --color-background: var(--bg);
   --color-surface: var(--surface);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-2: var(--surface-2);
+  --color-featured: var(--featured);
   --color-border-subtle: var(--border);
-  --color-foreground: var(--foreground);
+  --color-divider: var(--divider);
+  --color-foreground: var(--text);
   --color-muted: var(--muted);
-  --color-brand: var(--brand);
+  --color-dim: var(--dim);
+  --color-loser: var(--loser);
+  --color-brand: var(--accent);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
   --color-live: var(--live);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* ゲームロゴは基本ダークテーマ向け(白色)で用意しているため、ライトモードでは

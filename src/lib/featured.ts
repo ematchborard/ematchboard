@@ -5,7 +5,7 @@ import { jstTodayRange } from "./jst";
 import { getMatches, getRunningTournaments, kvCache } from "./pandascore";
 import { getStartggMatches, type StartggGameSlug } from "./startgg";
 import { readTodaySnapshot } from "./today-snapshot";
-import type { Match } from "./types";
+import type { Match, Team } from "./types";
 import {
   WORLDS_END,
   WORLDS_LEAGUE_IMAGE,
@@ -65,31 +65,54 @@ export async function getTodayMatchesAllGames(): Promise<
   );
 }
 
-// 今日の試合のうちtier s/aだけを抜き出す(ホームの「今日のビッグマッチ」枠)。
-// LIVE→開始前(時刻順)→終了済みの順、最大6件。TBD戦は除外
-export async function getBigMatchesToday(): Promise<
-  { match: Match; game: GameConfig }[]
-> {
+// ホーム最上部の「今日の注目」カード(単一試合)用の選定ロジック。
+// 優先順: ライブ中 → 日本チーム出場 → 大会tierが高い(S/A) → 一番早い試合。
+// 該当する試合が1件も無ければnull(呼び出し側はカード自体を出さない)。
+// 2026-12-20、藍×朱の配色リニューアルに合わせて新規追加
+// (Downloads/emb_favicon/VSCODE_CLAUDEへの指示_配色.md参照)
+export interface FeaturedMatch {
+  match: Match;
+  game: GameConfig;
+}
+
+function isJapaneseTeam(team: Team | null | undefined): boolean {
+  return team?.location === "JP";
+}
+
+export async function getTodayFeaturedMatch(): Promise<FeaturedMatch | null> {
   const perGame = await getTodayMatchesAllGames();
   const all = perGame.flatMap((p) =>
     p.matches.map((match) => ({ match, game: p.game }))
   );
-  const big = all.filter(({ match: m }) => {
+  const candidates = all.filter(
+    ({ match: m }) => m.opponents[0]?.opponent && m.opponents[1]?.opponent
+  );
+  if (candidates.length === 0) return null;
+
+  const liveRank = (m: Match) => (m.status === "running" ? 1 : 0);
+  const japanRank = (m: Match) =>
+    isJapaneseTeam(m.opponents[0]?.opponent) ||
+    isJapaneseTeam(m.opponents[1]?.opponent)
+      ? 1
+      : 0;
+  const tierRank = (m: Match) => {
     const tier = m.tournament?.tier?.toLowerCase();
-    if (tier !== "s" && tier !== "a") return false;
-    if (!m.opponents[0]?.opponent || !m.opponents[1]?.opponent) return false;
-    return true;
-  });
-  const statusRank = (m: Match) =>
-    m.status === "running" ? 0 : m.status === "not_started" ? 1 : 2;
-  big.sort((x, y) => {
-    const r = statusRank(x.match) - statusRank(y.match);
-    if (r !== 0) return r;
-    const tx = x.match.begin_at ? Date.parse(x.match.begin_at) : 0;
-    const ty = y.match.begin_at ? Date.parse(y.match.begin_at) : 0;
+    return tier === "s" || tier === "a" ? 1 : 0;
+  };
+
+  candidates.sort((x, y) => {
+    const liveDiff = liveRank(y.match) - liveRank(x.match);
+    if (liveDiff !== 0) return liveDiff;
+    const japanDiff = japanRank(y.match) - japanRank(x.match);
+    if (japanDiff !== 0) return japanDiff;
+    const tierDiff = tierRank(y.match) - tierRank(x.match);
+    if (tierDiff !== 0) return tierDiff;
+    const tx = x.match.begin_at ? Date.parse(x.match.begin_at) : Number.MAX_SAFE_INTEGER;
+    const ty = y.match.begin_at ? Date.parse(y.match.begin_at) : Number.MAX_SAFE_INTEGER;
     return tx - ty;
   });
-  return big.slice(0, 6);
+
+  return candidates[0];
 }
 
 // 開催中(tier s/a)の大会をサイドバー用にシリーズ単位でまとめる。

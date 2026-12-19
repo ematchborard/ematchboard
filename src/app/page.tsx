@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { GAMES } from "@/lib/games";
 import { getMatches, hasApiToken } from "@/lib/pandascore";
 import { getStartggMatches, type StartggGameSlug } from "@/lib/startgg";
-import { getBigMatchesToday } from "@/lib/featured";
+import { getTodayFeaturedMatch } from "@/lib/featured";
 import type { Match } from "@/lib/types";
 import {
   parseDateParam,
@@ -10,8 +10,10 @@ import {
   parseViewMode,
   rangeFor,
 } from "@/lib/range";
-import BigMatchGrid, { type BigMatchItem } from "@/components/BigMatchGrid";
 import HomeOverview from "@/components/HomeOverview";
+import TodayFeaturedCard, {
+  type TodayFeaturedItem,
+} from "@/components/TodayFeaturedCard";
 import ViewTabs from "@/components/ViewTabs";
 
 // ホームのカード(MatchRow/TournamentGroups/MonthSummaryList)が実際に読む
@@ -104,18 +106,16 @@ async function HomeMatchData({
   );
 }
 
-async function BigMatchSection() {
-  const big = await getBigMatchesToday();
-  const items: BigMatchItem[] = big.map(({ match, game }) => ({
-    match,
-    gameSlug: game.slug,
-    gameName: game.name,
-    gameShort: game.short,
-    gameLogo: game.logo ?? null,
-    gameLogoFixedColor: game.logoFixedColor,
-    accent: game.accent,
-  }));
-  return <BigMatchGrid items={items} />;
+async function FeaturedSection() {
+  const featured = await getTodayFeaturedMatch();
+  const item: TodayFeaturedItem | null = featured
+    ? {
+        match: featured.match,
+        gameSlug: featured.game.slug,
+        gameName: featured.game.name,
+      }
+    : null;
+  return <TodayFeaturedCard item={item} />;
 }
 
 function HomeSkeleton() {
@@ -137,7 +137,7 @@ export default async function Home({ searchParams }: Props) {
   return (
     <div>
       <Suspense fallback={null}>
-        <BigMatchSection />
+        <FeaturedSection />
       </Suspense>
       {/* 検索エンジン向けのサーバー描画テキスト。データ取得を待たず即座に送信される */}
       <div className="mb-3">

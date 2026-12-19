@@ -60,7 +60,7 @@ export default function GameSearch() {
           onFocus={() => setOpen(true)}
           placeholder="ゲームを検索…"
           aria-label="ゲームを検索"
-          className="w-full rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand"
+          className="h-11 w-full rounded-xl border border-border-subtle bg-surface px-3 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
         />
       </form>
       {open && results.length > 0 && (

@@ -37,8 +37,12 @@ export default function MatchRow({
   const finished = match.status === "finished";
   const scoreA = scoreFor(match, teamA);
   const scoreB = scoreFor(match, teamB);
-  const dimA = finished && match.winner_id !== null && teamA?.id !== match.winner_id;
-  const dimB = finished && match.winner_id !== null && teamB?.id !== match.winner_id;
+  const winnerA = finished && match.winner_id !== null && teamA?.id === match.winner_id;
+  const winnerB = finished && match.winner_id !== null && teamB?.id === match.winner_id;
+  const loserA = finished && match.winner_id !== null && teamA?.id !== match.winner_id;
+  const loserB = finished && match.winner_id !== null && teamB?.id !== match.winner_id;
+  const nameClass = (winner: boolean, loser: boolean) =>
+    winner ? "text-accent" : loser ? "text-loser" : "";
   const stream =
     match.streams_list.find((s) => s.main)?.raw_url ??
     match.streams_list.find((s) => s.official)?.raw_url ??
@@ -62,8 +66,7 @@ export default function MatchRow({
       <div className="pointer-events-none relative flex items-center gap-3">
         <div className="w-11 shrink-0 text-center">
           {running ? (
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-live">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-live" />
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold text-white bg-live">
               LIVE
             </span>
           ) : finished ? (
@@ -82,21 +85,21 @@ export default function MatchRow({
         <div className="w-px self-stretch bg-border-subtle" />
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
           <span
-            className={`min-w-0 flex-1 truncate text-right text-sm font-medium ${dimA ? "opacity-50" : ""}`}
+            className={`min-w-0 flex-1 truncate text-right text-sm font-medium ${nameClass(winnerA, loserA)}`}
           >
             {teamA?.name ?? "TBD"}
           </span>
-          <span className={dimA ? "opacity-50" : ""}>
-            <TeamLogo team={teamA} />
-          </span>
-          <span className="shrink-0 text-sm font-semibold tabular-nums">
-            {scoreA !== null && scoreB !== null ? `${scoreA} – ${scoreB}` : "vs"}
-          </span>
-          <span className={dimB ? "opacity-50" : ""}>
-            <TeamLogo team={teamB} />
-          </span>
+          <TeamLogo team={teamA} />
           <span
-            className={`min-w-0 flex-1 truncate text-left text-sm font-medium ${dimB ? "opacity-50" : ""}`}
+            className={`shrink-0 text-sm font-semibold tabular-nums ${
+              scoreA !== null && scoreB !== null ? "" : "text-dim"
+            }`}
+          >
+            {scoreA !== null && scoreB !== null ? `${scoreA} – ${scoreB}` : "0 – 0"}
+          </span>
+          <TeamLogo team={teamB} />
+          <span
+            className={`min-w-0 flex-1 truncate text-left text-sm font-medium ${nameClass(winnerB, loserB)}`}
           >
             {teamB?.name ?? "TBD"}
           </span>

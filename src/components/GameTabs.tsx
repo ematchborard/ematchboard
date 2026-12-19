@@ -23,9 +23,9 @@ export default function GameTabs({
       <Link
         href="/"
         prefetch={false}
-        className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition-colors ${
+        className={`whitespace-nowrap border-b-[3px] pb-2 text-sm font-semibold transition-colors ${
           pathname === "/"
-            ? "border-brand text-brand"
+            ? "border-accent text-accent"
             : "border-transparent text-muted hover:text-foreground"
         }`}
       >
@@ -36,12 +36,11 @@ export default function GameTabs({
           key={s.key}
           href={s.url}
           prefetch={false}
-          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] pb-2 text-sm font-semibold transition-colors ${
             pathname === s.url
-              ? "text-foreground"
+              ? "border-accent text-accent"
               : "border-transparent text-muted hover:text-foreground"
           }`}
-          style={pathname === s.url ? { borderColor: s.accent } : undefined}
         >
           <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-live" aria-hidden />
           {s.leagueName}
@@ -70,16 +69,11 @@ export default function GameTabs({
               key={game.slug}
               href={`/${game.slug}`}
               prefetch={false}
-              className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition-colors ${
+              className={`whitespace-nowrap border-b-[3px] pb-2 text-sm font-semibold transition-colors ${
                 active
-                  ? ""
+                  ? "border-accent text-accent"
                   : "border-transparent text-muted hover:text-foreground"
               }`}
-              style={
-                active
-                  ? { borderColor: game.accent, color: game.accent }
-                  : undefined
-              }
             >
               {game.name}
             </Link>

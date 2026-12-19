@@ -65,9 +65,8 @@ function GameRow({
         href={`/${game.slug}`}
         prefetch={false}
         className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium ${
-          active ? "" : "text-muted group-hover:text-foreground"
+          active ? "text-accent" : "text-muted group-hover:text-foreground"
         }`}
-        style={active ? { color: game.accent } : undefined}
       >
         <GameLogo game={game} />
         <span className="truncate">{game.name}</span>
