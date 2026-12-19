@@ -261,8 +261,7 @@ export default async function MatchPage({ params }: Props) {
                   {scoreB ?? 0}
                 </p>
                 {running ? (
-                  <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-live">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-live" />
+                  <p className="mt-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black text-on-live bg-live">
                     LIVE
                   </p>
                 ) : (
@@ -292,7 +291,7 @@ export default async function MatchPage({ params }: Props) {
                 href={s.raw_url!}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg bg-live/15 px-3 py-1.5 text-xs font-semibold text-live transition-colors hover:bg-live/25"
+                className="rounded-lg bg-live px-3 py-1.5 text-xs font-bold text-on-live transition-opacity hover:opacity-90"
               >
                 Watch{s.language ? ` (${s.language.toUpperCase()})` : ""}
               </a>
@@ -315,8 +314,7 @@ export default async function MatchPage({ params }: Props) {
                 {g.status === "finished" && g.winner?.id ? (
                   <span className="font-medium">{nameOf(g.winner.id)} win</span>
                 ) : g.status === "running" ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-live">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-live" />
+                  <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black text-on-live bg-live">
                     In progress
                   </span>
                 ) : (
@@ -355,7 +353,7 @@ export default async function MatchPage({ params }: Props) {
                           className={`flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold ${
                             r === "勝"
                               ? "bg-emerald-500/15 text-emerald-400"
-                              : "bg-live/15 text-live"
+                              : "bg-surface-2 text-loser"
                           }`}
                         >
                           {r}

@@ -95,8 +95,7 @@ function BracketCard({
   return (
     <div className="relative flex flex-col gap-1.5 rounded-lg border border-border-subtle bg-surface-hover/40 px-3 py-2.5">
       {match.status === "running" && (
-        <span className="absolute -top-1.5 right-2 inline-flex items-center gap-1 rounded bg-background px-1 text-[9px] font-bold text-live">
-          <span className="h-1 w-1 animate-pulse rounded-full bg-live" />
+        <span className="absolute -top-1.5 right-2 inline-flex items-center rounded bg-live px-1 text-[9px] font-black text-on-live">
           LIVE
         </span>
       )}

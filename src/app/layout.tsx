@@ -70,8 +70,16 @@ export default async function RootLayout({
         <header className="sticky top-0 z-10 border-b border-border-subtle bg-background/90 backdrop-blur">
           <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-3 md:pb-4">
             <div className="flex items-center justify-between gap-3">
-              <Link href="/" prefetch={false} className="shrink-0 text-lg font-black tracking-tight">
+              <Link
+                href="/"
+                prefetch={false}
+                className="relative inline-block shrink-0 text-lg font-black tracking-[-0.5px]"
+              >
                 <span className="text-accent">e</span>MATCH BOARD
+                <span
+                  className="logo-dot absolute -top-0.5 -right-1.5 h-[7px] w-[7px] rounded-full"
+                  aria-hidden
+                />
               </Link>
               <div className="hidden w-48 md:block">
                 <GameSearch />

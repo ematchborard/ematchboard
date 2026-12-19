@@ -8,7 +8,7 @@ import type { Match, Team } from "@/lib/types";
 // lib/featured.tsのgetTodayFeaturedMatch()側(ライブ中→日本チーム出場→
 // 大会tier→一番早い試合の優先順)。このカードに出た試合も、下の通常の
 // 大会別一覧からは消さない(単なる強調表示であって絞り込みではないため)。
-// 2026-12-20、藍×朱の配色リニューアルで追加
+// 2026-12-20、3色(オレンジ×ライム×白黒)の配色リニューアルで追加
 
 export interface TodayFeaturedItem {
   match: Match;
@@ -38,12 +38,12 @@ function TeamLogo({ team }: { team: Team | null }) {
       <img
         src={team.image_url}
         alt=""
-        className="h-16 w-16 shrink-0 rounded-xl bg-surface-2 object-contain p-2.5"
+        className="h-16 w-16 shrink-0 rounded-[18px] bg-on-accent object-contain p-2.5"
       />
     );
   }
   return (
-    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-sm font-bold text-muted">
+    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] bg-on-accent text-sm font-bold text-white">
       {team ? (team.acronym ?? team.name).slice(0, 3).toUpperCase() : "?"}
     </span>
   );
@@ -70,28 +70,28 @@ export default function TodayFeaturedCard({
   return (
     <Link
       href={`/${gameSlug}/match/${m.id}`}
-      className="mb-5 block rounded-[20px] border-[1.5px] border-accent bg-featured p-4"
+      className="mb-5 block rounded-[22px] bg-accent p-[18px]"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-text">
+        <span className="shrink-0 rounded-full bg-live px-2.5 py-1 text-[11px] font-bold text-on-live">
           今日の注目
         </span>
-        <span className="truncate text-xs text-muted">{eventName}</span>
+        <span className="truncate text-xs font-bold text-on-accent">{eventName}</span>
       </div>
       <div className="flex items-center justify-center gap-4 px-1">
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
           <TeamLogo team={teamA} />
-          <span className="max-w-full truncate text-sm font-semibold">
+          <span className="max-w-full truncate text-[15px] font-black text-on-accent">
             {teamA?.name ?? "TBD"}
           </span>
         </div>
         <div className="shrink-0 text-center">
           {running ? (
-            <span className="inline-flex items-center rounded-lg bg-live px-2.5 py-1.5 text-base font-black text-white">
+            <span className="inline-flex items-center rounded-lg bg-live px-2.5 py-1.5 text-base font-black text-on-live">
               LIVE
             </span>
           ) : (
-            <span className="text-[34px] font-black leading-none tabular-nums">
+            <span className="text-[40px] font-black leading-none tabular-nums text-white">
               {finished
                 ? `${scoreA ?? 0}–${scoreB ?? 0}`
                 : m.begin_at
@@ -99,19 +99,19 @@ export default function TodayFeaturedCard({
                   : "TBD"}
             </span>
           )}
-          <span className="mt-1.5 block text-[10px] text-muted">
+          <span className="mt-1.5 block text-[10px] text-on-accent">
             BO{m.number_of_games}
           </span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
           <TeamLogo team={teamB} />
-          <span className="max-w-full truncate text-sm font-semibold">
+          <span className="max-w-full truncate text-[15px] font-black text-on-accent">
             {teamB?.name ?? "TBD"}
           </span>
         </div>
       </div>
-      <span className="mt-4 flex h-[46px] items-center justify-center rounded-xl bg-accent text-sm font-bold text-accent-text">
-        試合ページを見る
+      <span className="mt-4 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-on-accent text-sm font-black text-live">
+        試合ページを見る →
       </span>
     </Link>
   );

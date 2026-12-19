@@ -96,7 +96,7 @@ export default function TournamentGroups({
                 className="h-8 w-8 shrink-0 object-contain"
               />
             ) : (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-[10px] font-bold text-accent">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-live text-[10px] font-bold text-on-live">
                 {group.label.slice(0, 2).toUpperCase()}
               </span>
             )}

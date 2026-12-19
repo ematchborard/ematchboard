@@ -1,42 +1,50 @@
 @import "tailwindcss";
 
-/* 「藍×朱」配色(2026-12-20、デザイン一式はDownloads/emb_favicon参照)。
-   デフォルトはダーク(藍)、ライトは data-theme="light" で切替。
+/* 「3色(オレンジ×ライム×白黒)」配色(2026-12-20、デザイン一式はDownloads/emb_brand3参照)。
+   デフォルトはダーク(黒)、ライトは data-theme="light" で切替。
+   役割:オレンジ(--accent)=一番見せたいもの、ライム(--live)=状態
+   (LIVE・勝ち・注目・大会アイコン)、白/黒(--bg/--text)=背景と文字。
    --brand は後方互換のエイリアス(既存コードのtext-brand/bg-brand等を
    変えずに済むよう残している。新しい --accent と同じ値を指す) */
 :root {
-  --bg: #12213d;
-  --surface: #172947;
-  --surface-hover: #22365c;
-  --surface-2: #1f3356;
-  --featured: #142645;
-  --border: #2a4068;
-  --divider: #1c3052;
-  --text: #f3eee4;
-  --muted: #a6b1c8;
-  --dim: #74839f;
-  --loser: #8794b0;
-  --accent: #ef6a32;
-  --accent-text: #12213d;
-  --live: #e0243f;
+  --bg: #0a0a0a;
+  --surface: #151515;
+  --surface-hover: #202020;
+  --surface-2: #1f1f1f;
+  --border: #2a2a2a;
+  --divider: #1c1c1c;
+  --text: #ffffff;
+  --muted: #a3a3a3;
+  --dim: #6b6b6b;
+  --loser: #8a8a8a;
+  --accent: #fa4100;
+  --accent-text: #fa4100;
+  --on-accent: #0a0a0a;
+  --live: #81f002;
+  --on-live: #0a0a0a;
+  --winner-text: #81f002;
+  --winner-bg: transparent;
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #f6f2ea;
-  --surface: #ffffff;
-  --surface-hover: #f2ecde;
-  --surface-2: #eee8dc;
-  --featured: #ffffff;
-  --border: #ded6c6;
-  --divider: #ece5d7;
-  --text: #12213d;
-  --muted: #5b6680;
-  --dim: #868fa2;
-  --loser: #6b748a;
-  --accent: #b8441a; /* 白背景でも読めるよう濃い朱 */
-  --accent-text: #ffffff;
-  --live: #e0243f;
+  --bg: #ffffff;
+  --surface: #f6f6f4;
+  --surface-hover: #f0f0ed;
+  --surface-2: #ececea;
+  --border: #e3e3e0;
+  --divider: #ececea;
+  --text: #0a0a0a;
+  --muted: #5c5c5c;
+  --dim: #8c8c8c;
+  --loser: #6b6b6b;
+  --accent: #fa4100;
+  --accent-text: #d63800; /* ライトでは小さいオレンジ文字を濃くして視認性を確保 */
+  --on-accent: #0a0a0a;
+  --live: #81f002;
+  --on-live: #0a0a0a;
+  --winner-text: #0a0a0a;
+  --winner-bg: #81f002; /* ライトはライムのマーカー背景で勝ちチーム名を強調 */
   color-scheme: light;
 }
 
@@ -45,7 +53,6 @@
   --color-surface: var(--surface);
   --color-surface-hover: var(--surface-hover);
   --color-surface-2: var(--surface-2);
-  --color-featured: var(--featured);
   --color-border-subtle: var(--border);
   --color-divider: var(--divider);
   --color-foreground: var(--text);
@@ -55,7 +62,11 @@
   --color-brand: var(--accent);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
   --color-live: var(--live);
+  --color-on-live: var(--on-live);
+  --color-winner-text: var(--winner-text);
+  --color-winner-bg: var(--winner-bg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -63,6 +74,15 @@
 body {
   background: var(--bg);
   color: var(--text);
+}
+
+/* ヘッダーロゴ「BOARD」右上のライムの丸。ライトモードは白背景に溶けないよう
+   1px の黒い縁を付ける(box-sizing:border-boxなのでサイズはほぼ変わらない) */
+.logo-dot {
+  background: var(--live);
+}
+:root[data-theme="light"] .logo-dot {
+  border: 1px solid #000;
 }
 
 /* ゲームロゴは基本ダークテーマ向け(白色)で用意しているため、ライトモードでは

@@ -65,7 +65,7 @@ function GameRow({
         href={`/${game.slug}`}
         prefetch={false}
         className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium ${
-          active ? "text-accent" : "text-muted group-hover:text-foreground"
+          active ? "text-accent-text" : "text-muted group-hover:text-foreground"
         }`}
       >
         <GameLogo game={game} />
@@ -192,11 +192,11 @@ export default function GameSidebar({
           prefetch={false}
           className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
             pathname === "/"
-              ? "bg-surface-hover text-brand"
+              ? "bg-surface-hover text-accent-text"
               : "text-muted hover:bg-surface-hover hover:text-foreground"
           }`}
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-brand/15 text-[10px] font-bold text-brand">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent/15 text-[10px] font-bold text-accent-text">
             ⌂
           </span>
           Home

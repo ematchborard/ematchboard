@@ -26,7 +26,7 @@ function scoreBadgeClass(average: number): string {
   if (average >= 9) return "bg-blue-500 text-white";
   if (average >= 7) return "bg-emerald-500 text-white";
   if (average >= 5) return "bg-orange-500 text-white";
-  return "bg-live text-white";
+  return "bg-live text-on-live";
 }
 
 function ScoreBadge({ stat }: { stat: ScoreStat | undefined }) {

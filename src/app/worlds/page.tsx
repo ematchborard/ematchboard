@@ -93,8 +93,7 @@ function ScheduleRow({ match }: { match: Match }) {
     >
       <div className="w-14 shrink-0 text-center">
         {running ? (
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-live">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-live" />
+          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black text-on-live bg-live">
             LIVE
           </span>
         ) : finished ? (

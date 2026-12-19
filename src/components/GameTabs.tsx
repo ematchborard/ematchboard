@@ -25,7 +25,7 @@ export default function GameTabs({
         prefetch={false}
         className={`whitespace-nowrap border-b-[3px] pb-2 text-sm font-semibold transition-colors ${
           pathname === "/"
-            ? "border-accent text-accent"
+            ? "border-accent text-accent-text"
             : "border-transparent text-muted hover:text-foreground"
         }`}
       >
@@ -38,11 +38,13 @@ export default function GameTabs({
           prefetch={false}
           className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] pb-2 text-sm font-semibold transition-colors ${
             pathname === s.url
-              ? "border-accent text-accent"
+              ? "border-accent text-accent-text"
               : "border-transparent text-muted hover:text-foreground"
           }`}
         >
-          <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-live" aria-hidden />
+          <span className="shrink-0 rounded bg-live px-1 py-0.5 text-[10px] font-black text-on-live">
+            LIVE
+          </span>
           {s.leagueName}
         </Link>
       ))}
@@ -71,7 +73,7 @@ export default function GameTabs({
               prefetch={false}
               className={`whitespace-nowrap border-b-[3px] pb-2 text-sm font-semibold transition-colors ${
                 active
-                  ? "border-accent text-accent"
+                  ? "border-accent text-accent-text"
                   : "border-transparent text-muted hover:text-foreground"
               }`}
             >

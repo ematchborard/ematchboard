@@ -10,10 +10,10 @@ import { GAMES } from "./games";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-const BG = "#12161f";
-const FOREGROUND = "#e8ebf2";
-const MUTED = "#8b94a7";
-const BRAND = "#22d3ee";
+const BG = "#0a0a0a";
+const FOREGROUND = "#ffffff";
+const MUTED = "#a3a3a3";
+const BRAND = "#fa4100";
 
 const FEATURED_SLUGS = ["valorant", "lol", "csgo", "dota2", "ow"];
 
@@ -107,7 +107,7 @@ export function worldsOgImage(year: number) {
               width: 14,
               height: 14,
               borderRadius: 999,
-              backgroundColor: "#0ac8b9",
+              backgroundColor: "#fa4100",
               display: "flex",
             }}
           />
@@ -128,7 +128,7 @@ export function worldsOgImage(year: number) {
         >
           WORLDS {year}
         </div>
-        <div style={{ display: "flex", marginTop: 20, fontSize: 36, fontWeight: 700, color: "#0ac8b9" }}>
+        <div style={{ display: "flex", marginTop: 20, fontSize: 36, fontWeight: 700, color: "#fa4100" }}>
           Schedule &amp; Results — Japan Time (JST)
         </div>
         <div style={{ display: "flex", marginTop: 56, fontSize: 28, color: MUTED }}>

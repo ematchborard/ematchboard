@@ -68,8 +68,7 @@ export default function EventList({ events }: { events: ManualEvent[] }) {
                 </p>
               </div>
               {status === "live" && (
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-live">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-live" />
+                <span className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-black text-on-live bg-live">
                   LIVE
                 </span>
               )}
@@ -81,7 +80,7 @@ export default function EventList({ events }: { events: ManualEvent[] }) {
                   href={e.streamUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0 rounded-lg bg-live/15 px-3 py-1.5 text-xs font-semibold text-live transition-colors hover:bg-live/25"
+                  className="shrink-0 rounded-lg bg-live px-3 py-1.5 text-xs font-bold text-on-live transition-opacity hover:opacity-90"
                 >
                   Watch
                 </a>

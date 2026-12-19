@@ -93,8 +93,8 @@ function PlayerCard({
   onToggle: () => void;
   onVote: (score: number) => void;
 }) {
-  const accentText = accent === "red" ? "text-live" : "text-blue-500";
-  const accentBg = accent === "red" ? "bg-live text-white" : "bg-blue-500 text-white";
+  const accentText = accent === "red" ? "text-accent-text" : "text-blue-500";
+  const accentBg = accent === "red" ? "bg-live text-on-live" : "bg-blue-500 text-white";
   const fanCount = stat?.count ?? 0;
   // ファンの票が10票未満のうちはAI評価を目立たせ、10票以上になったら
   // ファン採点をメインの数字にする
@@ -230,7 +230,7 @@ function TeamColumn({
       <div className="mb-2 flex items-center justify-between">
         <h3 className="truncate text-sm font-bold">{teamName}</h3>
         {teamAvg !== null && (
-          <span className={`shrink-0 text-sm font-bold tabular-nums ${accent === "red" ? "text-live" : "text-blue-500"}`}>
+          <span className={`shrink-0 text-sm font-bold tabular-nums ${accent === "red" ? "text-accent-text" : "text-blue-500"}`}>
             平均 {teamAvg.toFixed(1)}
           </span>
         )}
@@ -398,7 +398,7 @@ export default function PlayerRatingWidget({
         onReady={setupTurnstile}
       />
       <div ref={containerRef} className={turnstileVisible ? "mb-2" : "h-0 w-0 overflow-hidden"} />
-      {error && <p className="mb-2 text-xs text-live">{error}</p>}
+      {error && <p className="mb-2 text-xs text-accent-text">{error}</p>}
 
       {aiNote && (
         <p className="mb-3 text-[11px] text-muted">
@@ -407,7 +407,7 @@ export default function PlayerRatingWidget({
       )}
 
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-live/30 bg-live/10 px-4 py-3">
-        <span className="shrink-0 rounded-full bg-live px-2 py-0.5 text-[10px] font-bold text-white">
+        <span className="shrink-0 rounded-full bg-live px-2 py-0.5 text-[10px] font-bold text-on-live">
           受付中
         </span>
         <p className="min-w-0 flex-1 text-xs">

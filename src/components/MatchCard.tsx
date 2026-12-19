@@ -42,7 +42,11 @@ export default function MatchRow({
   const loserA = finished && match.winner_id !== null && teamA?.id !== match.winner_id;
   const loserB = finished && match.winner_id !== null && teamB?.id !== match.winner_id;
   const nameClass = (winner: boolean, loser: boolean) =>
-    winner ? "text-accent" : loser ? "text-loser" : "";
+    winner
+      ? "rounded-md bg-winner-bg px-1.5 py-0.5 font-semibold text-winner-text"
+      : loser
+        ? "font-medium text-loser"
+        : "font-medium";
   const stream =
     match.streams_list.find((s) => s.main)?.raw_url ??
     match.streams_list.find((s) => s.official)?.raw_url ??
@@ -66,7 +70,7 @@ export default function MatchRow({
       <div className="pointer-events-none relative flex items-center gap-3">
         <div className="w-11 shrink-0 text-center">
           {running ? (
-            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold text-white bg-live">
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black text-on-live bg-live">
               LIVE
             </span>
           ) : finished ? (
@@ -85,13 +89,13 @@ export default function MatchRow({
         <div className="w-px self-stretch bg-border-subtle" />
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
           <span
-            className={`min-w-0 flex-1 truncate text-right text-sm font-medium ${nameClass(winnerA, loserA)}`}
+            className={`min-w-0 flex-1 truncate text-right text-sm ${nameClass(winnerA, loserA)}`}
           >
             {teamA?.name ?? "TBD"}
           </span>
           <TeamLogo team={teamA} />
           <span
-            className={`shrink-0 text-sm font-semibold tabular-nums ${
+            className={`shrink-0 text-lg font-bold tabular-nums ${
               scoreA !== null && scoreB !== null ? "" : "text-dim"
             }`}
           >
@@ -99,7 +103,7 @@ export default function MatchRow({
           </span>
           <TeamLogo team={teamB} />
           <span
-            className={`min-w-0 flex-1 truncate text-left text-sm font-medium ${nameClass(winnerB, loserB)}`}
+            className={`min-w-0 flex-1 truncate text-left text-sm ${nameClass(winnerB, loserB)}`}
           >
             {teamB?.name ?? "TBD"}
           </span>
@@ -114,7 +118,7 @@ export default function MatchRow({
             href={stream}
             target="_blank"
             rel="noopener noreferrer"
-            className="pointer-events-auto shrink-0 rounded-lg bg-live/15 px-3 py-1.5 text-xs font-semibold text-live transition-colors hover:bg-live/25"
+            className="pointer-events-auto shrink-0 rounded-lg bg-live px-3 py-1.5 text-xs font-bold text-on-live transition-opacity hover:opacity-90"
           >
             Watch
           </a>
