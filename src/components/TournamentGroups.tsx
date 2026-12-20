@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Match } from "@/lib/types";
 import { useLanguage } from "@/lib/follow";
+import { useT } from "@/lib/i18n";
 import { leaguePriority, matchesRegion } from "@/lib/popularity";
 import MatchRow from "./MatchCard";
 
@@ -64,6 +65,7 @@ export default function TournamentGroups({
   maxMatchesPerGroup?: number; // 同: 大会ごとの試合行をN件に絞る
 }) {
   const { lang } = useLanguage();
+  const t = useT();
   const groups = groupByTournament(matches, gameSlug, lang).slice(
     0,
     maxGroups ?? Infinity
@@ -104,7 +106,7 @@ export default function TournamentGroups({
             {group.regional && (
               <span
                 className="shrink-0 rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand"
-                title="選択した言語/地域に近い大会"
+                title={t("regionalPin")}
               >
                 📍
               </span>

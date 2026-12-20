@@ -20,6 +20,7 @@ import LocalTime from "@/components/LocalTime";
 import MatchLineups from "@/components/MatchLineups";
 import MatchRow from "@/components/MatchCard";
 import PlayerRatingWidget from "@/components/PlayerRatingWidget";
+import Tr from "@/components/Tr";
 import UpstreamUnavailable from "@/components/UpstreamUnavailable";
 
 // 試合詳細ページ。
@@ -265,7 +266,9 @@ export default async function MatchPage({ params }: Props) {
                     LIVE
                   </p>
                 ) : (
-                  <p className="mt-1 text-xs font-semibold text-muted">Final</p>
+                  <p className="mt-1 text-xs font-semibold text-muted">
+                    <Tr k="final" />
+                  </p>
                 )}
               </>
             ) : (
@@ -293,7 +296,7 @@ export default async function MatchPage({ params }: Props) {
                 rel="noopener noreferrer"
                 className="rounded-lg bg-live px-3 py-1.5 text-xs font-bold text-on-live transition-opacity hover:opacity-90"
               >
-                Watch{s.language ? ` (${s.language.toUpperCase()})` : ""}
+                <Tr k="watch" />{s.language ? ` (${s.language.toUpperCase()})` : ""}
               </a>
             ))}
           </div>
@@ -303,22 +306,26 @@ export default async function MatchPage({ params }: Props) {
       {showMaps && (
         <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
           <h2 className="border-b border-border-subtle bg-surface-hover/50 px-4 py-2.5 text-sm font-semibold">
-            {config.slug === "lol" ? "Games" : "Maps"}
+            <Tr k={config.slug === "lol" ? "games" : "maps"} />
           </h2>
           <div className="divide-y divide-border-subtle">
             {match.games.map((g) => (
               <div key={g.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                 <span className="w-14 shrink-0 text-xs font-semibold text-muted">
-                  {config.slug === "lol" ? "Game" : "Map"} {g.position}
+                  <Tr k={config.slug === "lol" ? "gameLabel" : "mapLabel"} /> {g.position}
                 </span>
                 {g.status === "finished" && g.winner?.id ? (
-                  <span className="font-medium">{nameOf(g.winner.id)} win</span>
+                  <span className="font-medium">
+                    <Tr k="gameWinner" vars={{ team: nameOf(g.winner.id) }} />
+                  </span>
                 ) : g.status === "running" ? (
                   <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black text-on-live bg-live">
-                    In progress
+                    <Tr k="inProgress" />
                   </span>
                 ) : (
-                  <span className="text-xs text-muted">Upcoming</span>
+                  <span className="text-xs text-muted">
+                    <Tr k="upcoming" />
+                  </span>
                 )}
               </div>
             ))}
@@ -341,10 +348,12 @@ export default async function MatchPage({ params }: Props) {
                   className="rounded-xl border border-border-subtle bg-surface px-4 py-3"
                 >
                   <p className="mb-2 truncate text-xs font-semibold text-muted">
-                    {x.team?.name ?? "TBD"} — 直近5試合
+                    {x.team?.name ?? "TBD"} — <Tr k="last5Matches" />
                   </p>
                   {x.form.length === 0 ? (
-                    <p className="text-xs text-muted">直近の試合がありません</p>
+                    <p className="text-xs text-muted">
+                      <Tr k="noRecentMatches" />
+                    </p>
                   ) : (
                     <div className="flex gap-1">
                       {x.form.map((r, j) => (
@@ -370,7 +379,7 @@ export default async function MatchPage({ params }: Props) {
       {h2h.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-semibold">
-            Head to head
+            <Tr k="headToHead" />
             <span className="ml-2 text-xs font-normal text-muted">
               {teamARef?.acronym ?? teamARef?.name} {h2hAWins} – {h2hBWins}{" "}
               {teamBRef?.acronym ?? teamBRef?.name}
@@ -396,7 +405,9 @@ export default async function MatchPage({ params }: Props) {
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Lineups</h2>
+        <h2 className="mb-2 text-sm font-semibold">
+          <Tr k="lineups" />
+        </h2>
         {!isStartgg && !isWorldsMatch ? (
           <div className="grid grid-cols-2 gap-3">
             {[teamARef, teamBRef].map((t, i) =>
@@ -406,7 +417,7 @@ export default async function MatchPage({ params }: Props) {
                   href={`/${config.slug}/team/${t.id}`}
                   className="rounded-xl border border-border-subtle bg-surface px-4 py-5 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
                 >
-                  {t.name} のロスターを見る
+                  <Tr k="viewRoster" vars={{ team: t.name }} />
                 </Link>
               ) : (
                 <div key={i} />

@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import type { DictKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 
 // 大会ページ内のコンテンツ種別タブ(トーナメント表/日程・結果/出場チーム)。
 // ViewTabsと同じくURLクエリ駆動(?tab=)のサーバーサイド切り替えで、SEO的にも
@@ -6,10 +10,10 @@ import Link from "next/link";
 
 export type TournamentTab = "bracket" | "schedule" | "teams";
 
-const TABS: { key: TournamentTab; label: string }[] = [
-  { key: "bracket", label: "トーナメント表" },
-  { key: "schedule", label: "日程・結果" },
-  { key: "teams", label: "出場チーム" },
+const TABS: { key: TournamentTab; labelKey: DictKey }[] = [
+  { key: "bracket", labelKey: "bracket" },
+  { key: "schedule", labelKey: "scheduleResults" },
+  { key: "teams", labelKey: "teams" },
 ];
 
 export default function TournamentTabs({
@@ -19,19 +23,20 @@ export default function TournamentTabs({
   basePath: string;
   active: TournamentTab;
 }) {
+  const t = useT();
   return (
     <div className="grid grid-cols-3 gap-1 rounded-xl border border-border-subtle bg-surface p-1">
-      {TABS.map((t) => (
+      {TABS.map((tab) => (
         <Link
-          key={t.key}
-          href={t.key === "bracket" ? basePath : `${basePath}?tab=${t.key}`}
+          key={tab.key}
+          href={tab.key === "bracket" ? basePath : `${basePath}?tab=${tab.key}`}
           className={`rounded-lg px-2 py-1.5 text-center text-sm font-semibold transition-colors ${
-            active === t.key
+            active === tab.key
               ? "bg-surface-hover text-foreground"
               : "text-muted hover:text-foreground"
           }`}
         >
-          {t.label}
+          {t(tab.labelKey)}
         </Link>
       ))}
     </div>

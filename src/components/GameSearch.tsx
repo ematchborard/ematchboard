@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GAMES } from "@/lib/games";
+import { useT } from "@/lib/i18n";
 
 // ヘッダー常設の検索ボックス。対応ゲーム一覧(ローカルのGAMES配列)だけを
 // その場でフィルタするので、PandaScoreへの問い合わせは一切発生しない
@@ -14,6 +15,7 @@ export default function GameSearch() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const t = useT();
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -58,8 +60,8 @@ export default function GameSearch() {
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          placeholder="ゲームを検索…"
-          aria-label="ゲームを検索"
+          placeholder={t("searchGamesPlaceholder")}
+          aria-label={t("searchGamesPlaceholder")}
           className="h-11 w-full rounded-xl border border-border-subtle bg-surface px-3 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
         />
       </form>
@@ -85,7 +87,7 @@ export default function GameSearch() {
       )}
       {open && query.trim() !== "" && results.length === 0 && (
         <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs text-muted shadow-lg">
-          見つかりませんでした
+          {t("noGamesFound")}
         </div>
       )}
     </div>

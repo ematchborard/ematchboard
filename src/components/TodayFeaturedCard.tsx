@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { localeTag, useT } from "@/lib/i18n";
+import { useTimezone } from "@/lib/timezone";
 import type { Match, Team } from "@/lib/types";
+import { useLanguage } from "@/lib/follow";
 
 // ホーム最上部の「今日の注目」カード(単一試合、新規)。選定ロジックは
 // lib/featured.tsのgetTodayFeaturedMatch()側(ライブ中→日本チーム出場→
@@ -19,13 +22,16 @@ export interface TodayFeaturedItem {
 function MatchTime({ iso }: { iso: string }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const { lang } = useLanguage();
+  const { resolvedTz } = useTimezone();
   if (!mounted) return <span aria-hidden>--:--</span>;
   return (
     <>
-      {new Intl.DateTimeFormat(undefined, {
+      {new Intl.DateTimeFormat(localeTag(lang), {
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
+        timeZone: resolvedTz,
       }).format(new Date(iso))}
     </>
   );
@@ -54,6 +60,7 @@ export default function TodayFeaturedCard({
 }: {
   item: TodayFeaturedItem | null;
 }) {
+  const t = useT();
   if (!item) return null;
   const { match: m, gameSlug, gameName } = item;
   const teamA = m.opponents[0]?.opponent ?? null;
@@ -74,7 +81,7 @@ export default function TodayFeaturedCard({
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="shrink-0 rounded-full bg-live px-2.5 py-1 text-[11px] font-bold text-on-live">
-          今日の注目
+          {t("todaysPick")}
         </span>
         <span className="truncate text-xs font-bold text-on-accent">{eventName}</span>
       </div>
@@ -111,7 +118,7 @@ export default function TodayFeaturedCard({
         </div>
       </div>
       <span className="mt-4 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-on-accent text-sm font-black text-live">
-        試合ページを見る →
+        {t("viewMatch")}
       </span>
     </Link>
   );

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/lib/i18n";
 import type { Match, Team } from "@/lib/types";
 
 // 16チームSwiss形式(Worldsのグループステージ等)向けの簡易ブラケット表示。
@@ -170,6 +173,7 @@ export default function SwissBracket({
   matches: Match[];
   gameSlug: string;
 }) {
+  const t = useT();
   const byRound = new Map<number, Match[]>();
   for (const m of matches) {
     const r = roundNumberOf(m);
@@ -221,10 +225,10 @@ export default function SwissBracket({
 
         <div className="flex w-52 shrink-0 flex-col gap-3">
           <p className="text-center text-[10px] font-semibold uppercase tracking-wide text-muted">
-            結果
+            {t("resultsLabel")}
           </p>
           <div className="flex flex-col gap-1.5">
-            <p className="text-[10px] font-semibold text-brand">ADVANCES</p>
+            <p className="text-[10px] font-semibold text-brand">{t("advances")}</p>
             {TERMINAL_BUCKETS.filter((b) => b.status === "advance").map((b) => {
               const teams = advancedByLabel.get(b.label) ?? [];
               return Array.from({ length: b.size }).map((_, i) => (
@@ -233,7 +237,7 @@ export default function SwissBracket({
             })}
           </div>
           <div className="flex flex-col gap-1.5">
-            <p className="text-[10px] font-semibold text-muted">ELIMINATED</p>
+            <p className="text-[10px] font-semibold text-muted">{t("eliminated")}</p>
             {TERMINAL_BUCKETS.filter((b) => b.status === "eliminate").map((b) => {
               const teams = eliminatedByLabel.get(b.label) ?? [];
               return Array.from({ length: b.size }).map((_, i) => (

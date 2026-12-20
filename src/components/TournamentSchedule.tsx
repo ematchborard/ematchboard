@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DAY_MS, localDayStart } from "@/lib/date";
+import { useLanguage } from "@/lib/follow";
+import { localeTag, useT } from "@/lib/i18n";
+import { useTimezone } from "@/lib/timezone";
 import type { Match } from "@/lib/types";
 import MatchRow from "./MatchCard";
 
 // 大会の全日程を日付ごとにまとめて表示する。
 // 時刻・日付はユーザーのタイムゾーン基準にしたいのでクライアント側で処理
 // (サーバー描画だとタイムゾーンがズレるため、マウント前はスケルトン)。
-
-const DAY_MS = 86_400_000;
-
-function localDayStart(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
 
 // "Upper bracket semifinal: RBN vs MISA" → "Upper bracket semifinal"
 function roundOf(match: Match): string | null {
@@ -29,6 +27,9 @@ export default function TournamentSchedule({
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const { lang } = useLanguage();
+  const { resolvedTz } = useTimezone();
+  const t = useT();
 
   if (!mounted) {
     return (
@@ -40,33 +41,34 @@ export default function TournamentSchedule({
     );
   }
 
-  const todayStart = localDayStart(new Date());
+  const todayStart = localDayStart(new Date(), resolvedTz);
   const dayMap = new Map<number, Match[]>();
   for (const m of matches) {
     if (!m.begin_at) continue;
-    const start = localDayStart(new Date(m.begin_at));
+    const start = localDayStart(new Date(m.begin_at), resolvedTz);
     const list = dayMap.get(start) ?? [];
     list.push(m);
     dayMap.set(start, list);
   }
   const days = [...dayMap.entries()].sort((a, b) => a[0] - b[0]);
 
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
+  const dateFormat = new Intl.DateTimeFormat(localeTag(lang), {
     weekday: "short",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
   const labelFor = (start: number) => {
-    if (start === todayStart) return "Today";
-    if (start === todayStart + DAY_MS) return "Tomorrow";
-    if (start === todayStart - DAY_MS) return "Yesterday";
+    if (start === todayStart) return t("today");
+    if (start === todayStart + DAY_MS) return t("tomorrow");
+    if (start === todayStart - DAY_MS) return t("yesterday");
     return null;
   };
 
   if (days.length === 0) {
     return (
       <p className="rounded-xl border border-border-subtle bg-surface px-4 py-10 text-center text-sm text-muted">
-        No scheduled matches
+        {t("noScheduledMatches")}
       </p>
     );
   }

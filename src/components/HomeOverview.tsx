@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { DAY_MS, localDayStart, parseDateStr, toDateStr } from "@/lib/date";
-import { useFollowedGames } from "@/lib/follow";
+import { useFollowedGames, useLanguage } from "@/lib/follow";
+import { localeTag, useT } from "@/lib/i18n";
 import type { GameConfig } from "@/lib/games";
 import { eventsOverlapping } from "@/lib/manual-events";
 import type { ViewMode } from "@/lib/range";
+import { useTimezone } from "@/lib/timezone";
 import type { Match } from "@/lib/types";
 import DateNav from "./DateNav";
 import EventList from "./EventList";
@@ -29,6 +31,7 @@ function GameSection({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <section>
       <div className="mb-2 flex items-center gap-2">
@@ -57,7 +60,7 @@ function GameSection({
           type="button"
           onClick={onToggle}
           aria-label={followed ? `Unfollow ${game.name}` : `Follow ${game.name}`}
-          title={followed ? "フォロー解除" : "フォローする"}
+          title={followed ? t("unfollowTitle") : t("followTitle")}
           className={`shrink-0 text-sm transition-colors ${
             followed
               ? "text-amber-400 hover:text-muted"
@@ -70,7 +73,7 @@ function GameSection({
           href={`/${game.slug}`}
           className="ml-auto shrink-0 text-xs text-muted hover:text-foreground"
         >
-          All matches ›
+          {t("allMatches")} ›
         </Link>
       </div>
       {children}
@@ -108,6 +111,9 @@ export default function HomeOverview({
     showOthers,
     setShowOthers,
   } = useFollowedGames();
+  const { lang } = useLanguage();
+  const { resolvedTz } = useTimezone();
+  const t = useT();
 
   if (!mounted || !ready) {
     return (
@@ -120,26 +126,27 @@ export default function HomeOverview({
   }
 
   const bySlug = new Map(perGame.map((p) => [p.slug, p.matches]));
-  const todayStart = localDayStart(new Date());
+  const todayStart = localDayStart(new Date(), resolvedTz);
 
   // ビューごとの期間ナビと、各ゲームのセクション本体の作り方を決める
   let nav: ReactNode;
   let renderBody: (game: GameConfig, matches: Match[]) => ReactNode;
 
   if (view === "week") {
-    const dow = (new Date(todayStart).getDay() + 6) % 7; // 月曜=0
+    const dow = (new Date(todayStart).getUTCDay() + 6) % 7; // 月曜=0
     const weekStart = todayStart - dow * DAY_MS + offset * 7 * DAY_MS;
     const weekEnd = weekStart + 7 * DAY_MS;
-    const fmt = new Intl.DateTimeFormat(undefined, {
+    const fmt = new Intl.DateTimeFormat(localeTag(lang), {
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     });
     nav = (
       <PeriodNav
         prevHref={`/?view=week&o=${offset - 1}`}
         nextHref={`/?view=week&o=${offset + 1}`}
         label={`${fmt.format(weekStart)} – ${fmt.format(weekEnd - DAY_MS)}`}
-        badge={offset === 0 ? "This week" : null}
+        badge={offset === 0 ? t("thisWeek") : null}
       />
     );
     renderBody = (game, matches) => {
@@ -150,11 +157,11 @@ export default function HomeOverview({
       }
       const inWeek = matches.filter((m) => {
         if (!m.begin_at) return false;
-        const t = localDayStart(new Date(m.begin_at));
-        return t >= weekStart && t < weekEnd;
+        const start = localDayStart(new Date(m.begin_at), resolvedTz);
+        return start >= weekStart && start < weekEnd;
       });
       return inWeek.length === 0 ? (
-        <EmptyNote text="No matches this week" />
+        <EmptyNote text={t("noMatchesThisWeek")} />
       ) : (
         <TournamentGroups
           matches={inWeek}
@@ -166,26 +173,26 @@ export default function HomeOverview({
     };
   } else if (view === "month") {
     const now = new Date();
-    const monthStart = new Date(
-      now.getFullYear(),
-      now.getMonth() + offset,
-      1
-    ).getTime();
-    const monthEnd = new Date(
-      now.getFullYear(),
-      now.getMonth() + offset + 1,
-      1
-    ).getTime();
-    const label = new Intl.DateTimeFormat(undefined, {
+    const zonedParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: resolvedTz,
+      year: "numeric",
+      month: "2-digit",
+    }).formatToParts(now);
+    const zy = Number(zonedParts.find((p) => p.type === "year")?.value);
+    const zm = Number(zonedParts.find((p) => p.type === "month")?.value) - 1;
+    const monthStart = Date.UTC(zy, zm + offset, 1);
+    const monthEnd = Date.UTC(zy, zm + offset + 1, 1);
+    const label = new Intl.DateTimeFormat(localeTag(lang), {
       month: "long",
       year: "numeric",
+      timeZone: "UTC",
     }).format(monthStart);
     nav = (
       <PeriodNav
         prevHref={`/?view=month&o=${offset - 1}`}
         nextHref={`/?view=month&o=${offset + 1}`}
         label={label}
-        badge={offset === 0 ? "This month" : null}
+        badge={offset === 0 ? t("thisMonth") : null}
       />
     );
     renderBody = (game, matches) => {
@@ -200,12 +207,11 @@ export default function HomeOverview({
           gameSlug={game.slug}
           rangeStart={monthStart}
           rangeEnd={monthEnd}
-          emptyText="No tournaments this month"
         />
       );
     };
   } else {
-    const effectiveDate = selectedDate ?? toDateStr(todayStart);
+    const effectiveDate = selectedDate ?? toDateStr(todayStart, "UTC");
     const selStart = parseDateStr(effectiveDate) ?? todayStart;
     nav = <DateNav basePath="/" selectedDate={effectiveDate} />;
     renderBody = (game, matches) => {
@@ -217,10 +223,11 @@ export default function HomeOverview({
         );
       }
       const onDay = matches.filter(
-        (m) => m.begin_at && localDayStart(new Date(m.begin_at)) === selStart
+        (m) =>
+          m.begin_at && localDayStart(new Date(m.begin_at), resolvedTz) === selStart
       );
       return onDay.length === 0 ? (
-        <EmptyNote text="No matches on this day" />
+        <EmptyNote text={t("noMatchesThisDay")} />
       ) : (
         <TournamentGroups
           matches={onDay}
@@ -238,7 +245,7 @@ export default function HomeOverview({
 
       {followed.length === 0 && (
         <p className="rounded-xl border border-border-subtle bg-surface px-4 py-6 text-center text-sm text-muted">
-          ☆を押してゲームをフォローすると、ここに試合が並びます
+          {t("followEmptyHome")}
         </p>
       )}
 
@@ -259,9 +266,7 @@ export default function HomeOverview({
           onClick={() => setShowOthers(!showOthers)}
           className="rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
         >
-          {showOthers
-            ? "Hide other games ▴"
-            : `Show other games (${others.length}) ▾`}
+          {showOthers ? t("hideOtherGames") : t("showOtherGames", { n: others.length })}
         </button>
       )}
 

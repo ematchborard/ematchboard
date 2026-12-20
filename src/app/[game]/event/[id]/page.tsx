@@ -15,6 +15,7 @@ import {
 import { jsonLdString } from "@/lib/seo";
 import type { Match, Serie, Tournament } from "@/lib/types";
 import { markUnavailable } from "@/lib/unavailable-flag";
+import EventMetaLine from "@/components/EventMetaLine";
 import StageTabs from "@/components/StageTabs";
 import TournamentSchedule from "@/components/TournamentSchedule";
 import UpstreamUnavailable from "@/components/UpstreamUnavailable";
@@ -79,15 +80,6 @@ export default async function EventPage({ params }: Props) {
   }
 
   const title = `${serie.league?.name ?? ""} ${serie.full_name ?? ""}`.trim();
-  const dateFormat = new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-  const period =
-    serie.begin_at && serie.end_at
-      ? `${dateFormat.format(new Date(serie.begin_at))} – ${dateFormat.format(new Date(serie.end_at))}`
-      : null;
   const sortedStages = stages
     .slice()
     .sort(
@@ -141,11 +133,12 @@ export default async function EventPage({ params }: Props) {
         )}
         <div className="min-w-0">
           <h1 className="truncate text-lg font-bold">{title}</h1>
-          <p className="text-xs text-muted">
-            {config.name}
-            {period && ` · ${period}`}
-            {` · ${matches.length} matches`}
-          </p>
+          <EventMetaLine
+            gameName={config.name}
+            from={serie.begin_at}
+            to={serie.end_at}
+            matchCount={matches.length}
+          />
         </div>
       </header>
 

@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { countryFlag } from "@/lib/country";
+import { useT } from "@/lib/i18n";
 import type { Standing, Team } from "@/lib/types";
 
 // 「出場チーム」タブ。standingsがあれば戦績(W-L)を突き合わせて出す(トーナメント表
@@ -64,10 +67,11 @@ export default function TournamentTeams({
   standings: Standing[] | null;
   gameSlug: string;
 }) {
+  const t = useT();
   if (teams.length === 0) {
     return (
       <p className="rounded-xl border border-border-subtle bg-surface px-4 py-6 text-center text-sm text-muted">
-        No team data available
+        {t("noTeamData")}
       </p>
     );
   }
@@ -81,7 +85,7 @@ export default function TournamentTeams({
   return (
     <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
       <h2 className="border-b border-border-subtle bg-surface-hover/50 px-4 py-2.5 text-sm font-semibold">
-        Teams ({teams.length})
+        {t("teamsCount", { n: teams.length })}
       </h2>
       <div className="divide-y divide-border-subtle">
         {teams.map((team) => (

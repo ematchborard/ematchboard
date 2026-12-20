@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/lib/i18n";
 import type { BracketMatch, Team } from "@/lib/types";
 
 // トーナメント表。previous_matches(どの試合の勝者が来るか)から各試合の
@@ -172,6 +175,7 @@ export default function BracketView({
   matches: BracketMatch[];
   gameSlug: string;
 }) {
+  const t = useT();
   const depths = computeDepths(matches);
   const lower = matches.filter((m) => /lower bracket|losers?[' ]/i.test(m.name));
   const lowerIds = new Set(lower.map((m) => m.id));
@@ -181,14 +185,14 @@ export default function BracketView({
   return (
     <div className="flex flex-col gap-5 rounded-xl border border-border-subtle bg-surface px-4 py-4">
       <BracketSection
-        title={isDoubleElim ? "Upper Bracket" : null}
+        title={isDoubleElim ? t("upperBracket") : null}
         matches={upper}
         depths={depths}
         gameSlug={gameSlug}
       />
       {isDoubleElim && (
         <BracketSection
-          title="Lower Bracket"
+          title={t("lowerBracket")}
           matches={lower}
           depths={depths}
           gameSlug={gameSlug}

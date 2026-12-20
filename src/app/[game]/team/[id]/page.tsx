@@ -6,6 +6,7 @@ import { getTeam, getTeamMatches } from "@/lib/pandascore";
 import { markUnavailable } from "@/lib/unavailable-flag";
 import MatchSection from "@/components/MatchSection";
 import TeamFollowButton from "@/components/TeamFollowButton";
+import Tr from "@/components/Tr";
 import UpstreamUnavailable from "@/components/UpstreamUnavailable";
 
 interface Props {
@@ -74,10 +75,12 @@ export default async function TeamPage({ params }: Props) {
       </header>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Roster</h2>
+        <h2 className="mb-2 text-sm font-semibold">
+          <Tr k="roster" />
+        </h2>
         {team.players.length === 0 ? (
           <p className="rounded-xl border border-border-subtle bg-surface px-4 py-6 text-center text-sm text-muted">
-            No roster data
+            <Tr k="noRosterData" />
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -119,16 +122,16 @@ export default async function TeamPage({ params }: Props) {
       </section>
 
       <MatchSection
-        title="Upcoming"
+        titleKey="upcoming"
         matches={teamMatches.upcoming}
         gameSlug={config.slug}
-        emptyText="No upcoming matches"
+        emptyTextKey="noUpcomingMatches"
       />
       <MatchSection
-        title="Recent Results"
+        titleKey="recentResults"
         matches={teamMatches.past}
         gameSlug={config.slug}
-        emptyText="No recent matches"
+        emptyTextKey="noRecentMatches"
       />
     </div>
   );

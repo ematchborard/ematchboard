@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isEwcActive } from "@/lib/ewc";
 import { useFollowedGames } from "@/lib/follow";
+import { useT } from "@/lib/i18n";
 import type { RunningSerie } from "@/lib/featured";
 
 // スマホ幅用の上部タブ。Home + 開催中の大会(赤ドット付き) + フォロー中の
@@ -17,6 +18,7 @@ export default function GameTabs({
 }) {
   const pathname = usePathname();
   const { ready, followed } = useFollowedGames();
+  const t = useT();
 
   return (
     <nav className="mt-3 flex gap-5 overflow-x-auto">
@@ -29,7 +31,7 @@ export default function GameTabs({
             : "border-transparent text-muted hover:text-foreground"
         }`}
       >
-        Home
+        {t("home")}
       </Link>
       {runningSeries.slice(0, 3).map((s) => (
         <Link

@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { toZoned } from "@/lib/date";
 import { useLanguage } from "@/lib/follow";
+import { localeTag, useT } from "@/lib/i18n";
 import { leaguePriority, matchesRegion } from "@/lib/popularity";
+import { useTimezone } from "@/lib/timezone";
 import type { Match } from "@/lib/types";
 
 // 指定期間内の大会全体(シリーズ)単位のサマリー一覧。
@@ -27,7 +30,7 @@ export default function MonthSummaryList({
   gameSlug,
   rangeStart,
   rangeEnd,
-  emptyText = "No tournaments this month",
+  emptyText,
 }: {
   matches: Match[];
   gameSlug: string;
@@ -36,16 +39,19 @@ export default function MonthSummaryList({
   emptyText?: string;
 }) {
   const { lang } = useLanguage();
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
+  const { resolvedTz } = useTimezone();
+  const t = useT();
+  const dateFormat = new Intl.DateTimeFormat(localeTag(lang), {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 
   const summaryMap = new Map<string, TournamentSummary>();
   for (const m of matches) {
     if (!m.begin_at || !m.league || !m.serie) continue;
-    const t = Date.parse(m.begin_at);
-    if (t < rangeStart || t >= rangeEnd) continue;
+    const ts = toZoned(new Date(m.begin_at), resolvedTz).getTime();
+    if (ts < rangeStart || ts >= rangeEnd) continue;
     const key = `${m.league.id}:${m.serie.id}`;
     let s = summaryMap.get(key);
     if (!s) {
@@ -57,16 +63,16 @@ export default function MonthSummaryList({
         image: m.league.image_url,
         priority: leaguePriority(gameSlug, eventName, m.tournament?.tier, lang),
         regional: matchesRegion(eventName, lang),
-        first: t,
-        last: t,
+        first: ts,
+        last: ts,
         count: 0,
         hasLive: false,
         allFinished: true,
       };
       summaryMap.set(key, s);
     }
-    s.first = Math.min(s.first, t);
-    s.last = Math.max(s.last, t);
+    s.first = Math.min(s.first, ts);
+    s.last = Math.max(s.last, ts);
     s.count += 1;
     if (m.status === "running") s.hasLive = true;
     if (m.status !== "finished" && m.status !== "canceled") s.allFinished = false;
@@ -78,7 +84,7 @@ export default function MonthSummaryList({
   if (summaries.length === 0) {
     return (
       <p className="rounded-xl border border-border-subtle bg-surface px-4 py-10 text-center text-sm text-muted">
-        {emptyText}
+        {emptyText ?? t("noTournamentsThisMonth")}
       </p>
     );
   }
@@ -105,7 +111,7 @@ export default function MonthSummaryList({
               {s.regional && (
                 <span
                   className="shrink-0 rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand"
-                  title="選択した言語/地域に近い大会"
+                  title={t("regionalPin")}
                 >
                   📍
                 </span>
@@ -114,7 +120,7 @@ export default function MonthSummaryList({
             <p className="text-xs text-muted">
               {dateFormat.format(s.first)}
               {s.first !== s.last && ` – ${dateFormat.format(s.last)}`}
-              {` · ${s.count} ${s.count === 1 ? "match" : "matches"}`}
+              {` · ${s.count === 1 ? t("matchCountOne", { n: s.count }) : t("matchCountOther", { n: s.count })}`}
             </p>
           </div>
           {s.hasLive ? (
@@ -123,7 +129,7 @@ export default function MonthSummaryList({
             </span>
           ) : (
             <span className="shrink-0 text-xs text-muted">
-              {s.allFinished ? "Finished" : "›"}
+              {s.allFinished ? t("finished") : "›"}
             </span>
           )}
         </Link>

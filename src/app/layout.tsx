@@ -6,8 +6,12 @@ import { getRunningSeries } from "@/lib/featured";
 import GameSearch from "@/components/GameSearch";
 import GameSidebar from "@/components/GameSidebar";
 import GameTabs from "@/components/GameTabs";
+import HtmlLangSync from "@/components/HtmlLangSync";
 import LanguageSelect from "@/components/LanguageSelect";
+import SettingsMenu from "@/components/SettingsMenu";
+import SiteFooter from "@/components/SiteFooter";
 import ThemeToggle from "@/components/ThemeToggle";
+import TimezoneSelect from "@/components/TimezoneSelect";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -67,6 +71,13 @@ export default async function RootLayout({
             __html: `try{if(localStorage.getItem("esports-mob:theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`,
           }}
         />
+        {/* 選択済みの言語で、描画前に<html lang>を適用(読み上げ・SEO用、チラつき防止) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var l=localStorage.getItem("esports-mob:lang");if(l)document.documentElement.lang=l}catch(e){}`,
+          }}
+        />
+        <HtmlLangSync />
         <header className="sticky top-0 z-10 border-b border-border-subtle bg-background/90 backdrop-blur">
           <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-3 md:pb-4">
             <div className="flex items-center justify-between gap-3">
@@ -86,7 +97,13 @@ export default async function RootLayout({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <ThemeToggle />
-                <LanguageSelect />
+                <div className="hidden items-center gap-2 md:flex">
+                  <LanguageSelect />
+                  <TimezoneSelect />
+                </div>
+                <div className="md:hidden">
+                  <SettingsMenu />
+                </div>
               </div>
             </div>
             {/* スマホ幅では検索ボックスも専用の行にする(タイトル行が窮屈になるため) */}
@@ -114,20 +131,7 @@ export default async function RootLayout({
             strategy="afterInteractive"
           />
         )}
-        <footer className="mx-auto w-full max-w-5xl px-4 pb-6 text-center text-xs text-muted">
-          <p>Source: PandaScore · All times shown in your local timezone</p>
-          <p className="mt-1.5 flex justify-center gap-3">
-            <Link href="/about" className="hover:text-foreground">
-              About
-            </Link>
-            <Link href="/contact" className="hover:text-foreground">
-              Contact
-            </Link>
-            <Link href="/privacy" className="hover:text-foreground">
-              Privacy Policy
-            </Link>
-          </p>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

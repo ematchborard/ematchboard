@@ -13,6 +13,7 @@ import {
 import { markUnavailable } from "@/lib/unavailable-flag";
 import { WORLDS_GROUP_STAGE_ID } from "@/lib/worlds";
 import BracketView from "@/components/BracketView";
+import EventMetaLine from "@/components/EventMetaLine";
 import StageProgressBar from "@/components/StageProgressBar";
 import StageTabs from "@/components/StageTabs";
 import SwissBracket from "@/components/SwissBracket";
@@ -21,6 +22,7 @@ import TournamentTabs, {
   type TournamentTab,
 } from "@/components/TournamentTabs";
 import TournamentTeams from "@/components/TournamentTeams";
+import Tr from "@/components/Tr";
 import UpstreamUnavailable from "@/components/UpstreamUnavailable";
 
 interface Props {
@@ -99,16 +101,6 @@ export default async function TournamentPage({ params, searchParams }: Props) {
         a.name.localeCompare(b.name)
     );
 
-  const dateFormat = new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-  const period =
-    tournament.begin_at && tournament.end_at
-      ? `${dateFormat.format(new Date(tournament.begin_at))} – ${dateFormat.format(new Date(tournament.end_at))}`
-      : null;
-
   const teamCount = tournament.teams?.length ?? 0;
   const locationCode = tournament.country ?? null;
   const locationLabel = tournament.country ?? tournament.region ?? null;
@@ -155,11 +147,12 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           <h1 className="truncate text-lg font-bold">
             {tournamentTitle(tournament.league?.name, tournament.serie?.full_name, tournament.name)}
           </h1>
-          <p className="text-xs text-muted">
-            {config.name}
-            {period && ` · ${period}`}
-            {tournament.tier && ` · Tier ${tournament.tier.toUpperCase()}`}
-          </p>
+          <EventMetaLine
+            gameName={config.name}
+            from={tournament.begin_at}
+            to={tournament.end_at}
+            tier={tournament.tier}
+          />
           {metaBits.length > 0 && (
             <p className="mt-0.5 text-xs text-muted">{metaBits.join(" · ")}</p>
           )}
@@ -185,7 +178,9 @@ export default async function TournamentPage({ params, searchParams }: Props) {
         <>
           {brackets && (
             <section>
-              <h2 className="mb-2 text-sm font-semibold">Bracket</h2>
+              <h2 className="mb-2 text-sm font-semibold">
+                <Tr k="bracket" />
+              </h2>
               <BracketView matches={brackets} gameSlug={config.slug} />
             </section>
           )}
@@ -229,14 +224,16 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
           {!brackets && !standings && tournament.id === WORLDS_GROUP_STAGE_ID && (
             <section>
-              <h2 className="mb-2 text-sm font-semibold">Swiss Stage</h2>
+              <h2 className="mb-2 text-sm font-semibold">
+                <Tr k="swissStage" />
+              </h2>
               <SwissBracket matches={matches} gameSlug={config.slug} />
             </section>
           )}
 
           {!brackets && !standings && tournament.id !== WORLDS_GROUP_STAGE_ID && (
             <p className="rounded-xl border border-border-subtle bg-surface px-4 py-6 text-center text-sm text-muted">
-              No bracket or standings data available
+              <Tr k="noBracketData" />
             </p>
           )}
         </>

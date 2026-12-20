@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { localDayStart, parseDateStr, toDateStr } from "@/lib/date";
+import { useT } from "@/lib/i18n";
+import { useTimezone } from "@/lib/timezone";
 import type { Match } from "@/lib/types";
 import DateNav from "./DateNav";
 import TournamentGroups from "./TournamentGroups";
@@ -29,6 +31,8 @@ export default function MatchList({
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const { resolvedTz } = useTimezone();
+  const t = useT();
 
   if (!mounted) {
     return (
@@ -40,12 +44,12 @@ export default function MatchList({
     );
   }
 
-  const effectiveDate = selectedDate ?? toDateStr(localDayStart(new Date()));
+  const effectiveDate = selectedDate ?? toDateStr(localDayStart(new Date(), resolvedTz), "UTC");
   const selectedStart =
-    parseDateStr(effectiveDate) ?? localDayStart(new Date());
+    parseDateStr(effectiveDate) ?? localDayStart(new Date(), resolvedTz);
 
   const dayMatches = matches.filter(
-    (m) => m.begin_at && localDayStart(new Date(m.begin_at)) === selectedStart
+    (m) => m.begin_at && localDayStart(new Date(m.begin_at), resolvedTz) === selectedStart
   );
 
   if (dayMatches.length === 0) {
@@ -53,17 +57,17 @@ export default function MatchList({
       <div className="flex flex-col gap-4">
         <DateNav basePath={basePath} selectedDate={effectiveDate} />
         <p className="rounded-lg bg-surface px-3 py-2 text-xs text-muted">
-          No matches on this day.
+          {t("noMatchesThisDay")}
         </p>
         {upcoming.length > 0 && (
           <section>
-            <h2 className="mb-2 text-sm font-semibold">Next matches</h2>
+            <h2 className="mb-2 text-sm font-semibold">{t("nextMatches")}</h2>
             <TournamentGroups matches={upcoming} gameSlug={gameSlug} />
           </section>
         )}
         {recent.length > 0 && (
           <section>
-            <h2 className="mb-2 text-sm font-semibold">Recent results</h2>
+            <h2 className="mb-2 text-sm font-semibold">{t("recentResults")}</h2>
             <TournamentGroups matches={recent} gameSlug={gameSlug} />
           </section>
         )}
@@ -77,7 +81,7 @@ export default function MatchList({
       <TournamentGroups
         matches={dayMatches}
         gameSlug={gameSlug}
-        emptyText="No matches on this day"
+        emptyText={t("noMatchesThisDay")}
       />
     </div>
   );

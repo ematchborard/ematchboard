@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { isEwcActive } from "@/lib/ewc";
 import { useFollowedGames, useFollowedTeams } from "@/lib/follow";
+import type { DictKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import type { GameCategory, GameConfig } from "@/lib/games";
 import type { RunningSerie } from "@/lib/featured";
 
@@ -22,6 +24,16 @@ const CATEGORY_ORDER: GameCategory[] = [
   "Strategy",
   "Other",
 ];
+
+const CATEGORY_LABEL_KEY: Record<GameCategory, DictKey> = {
+  FPS: "catFps",
+  MOBA: "catMoba",
+  "Battle Royale": "catBattleRoyale",
+  Fighting: "catFighting",
+  "Racing & Sports": "catRacingSports",
+  Strategy: "catStrategy",
+  Other: "catOther",
+};
 
 function GameLogo({ game }: { game: GameConfig }) {
   if (game.logo) {
@@ -55,6 +67,7 @@ function GameRow({
   followed: boolean;
   onToggle: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className={`group flex items-center rounded-lg transition-colors ${
@@ -75,7 +88,7 @@ function GameRow({
         type="button"
         onClick={onToggle}
         aria-label={followed ? `Unfollow ${game.name}` : `Follow ${game.name}`}
-        title={followed ? "フォロー解除" : "フォローする"}
+        title={followed ? t("unfollowTitle") : t("followTitle")}
         className={`shrink-0 px-2.5 py-2 text-sm transition-colors ${
           followed
             ? "text-amber-400 hover:text-muted"
@@ -155,6 +168,7 @@ export default function GameSidebar({
     useFollowedGames();
   const { teams, toggleTeamFollow } = useFollowedTeams();
   const [filter, setFilter] = useState("");
+  const t = useT();
 
   const popular = useMemo(() => others.filter((g) => g.popular), [others]);
   const rest = useMemo(() => others.filter((g) => !g.popular), [others]);
@@ -199,7 +213,7 @@ export default function GameSidebar({
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent/15 text-[10px] font-bold text-accent-text">
             ⌂
           </span>
-          Home
+          {t("home")}
         </Link>
         {isEwcActive() && (
           <Link
@@ -221,7 +235,7 @@ export default function GameSidebar({
 
       {runningSeries.length > 0 && (
         <Card>
-          <CardLabel>開催中の大会</CardLabel>
+          <CardLabel>{t("liveTournaments")}</CardLabel>
           {runningSeries.map((s) => (
             <RunningSerieRow key={s.key} serie={s} />
           ))}
@@ -229,10 +243,10 @@ export default function GameSidebar({
       )}
 
       <Card>
-        <CardLabel>Following</CardLabel>
+        <CardLabel>{t("following")}</CardLabel>
         {followed.length === 0 ? (
           <p className="px-3 pb-2 text-xs text-muted">
-            ☆を押してゲームをフォロー
+            {t("followEmptySidebar")}
           </p>
         ) : (
           followed.map((game) => (
@@ -249,7 +263,7 @@ export default function GameSidebar({
 
       {popular.length > 0 && (
         <Card>
-          <CardLabel>Popular Games</CardLabel>
+          <CardLabel>{t("popularGames")}</CardLabel>
           {popular.map((game) => (
             <GameRow
               key={game.slug}
@@ -269,7 +283,7 @@ export default function GameSidebar({
             onClick={() => setShowOthers(!showOthers)}
             className="flex w-full items-center justify-between px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted transition-colors hover:text-foreground"
           >
-            All games ({rest.length})
+            {t("allGamesCount", { n: rest.length })}
             <span>{showOthers ? "▾" : "▸"}</span>
           </button>
           {showOthers && (
@@ -279,17 +293,17 @@ export default function GameSidebar({
                   type="text"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  placeholder="Search games…"
+                  placeholder={t("searchGamesPlaceholder")}
                   className="w-full rounded-lg border border-border-subtle bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand"
                 />
               </div>
               {filteredRest.length === 0 ? (
-                <p className="px-3 pb-2 text-xs text-muted">No games found</p>
+                <p className="px-3 pb-2 text-xs text-muted">{t("noGamesFound")}</p>
               ) : (
                 CATEGORY_ORDER.filter((c) => byCategory.has(c)).map((c) => (
                   <div key={c}>
                     <p className="px-3 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted/70">
-                      {c}
+                      {t(CATEGORY_LABEL_KEY[c])}
                     </p>
                     {byCategory.get(c)!.map((game) => (
                       <GameRow
@@ -310,7 +324,7 @@ export default function GameSidebar({
 
       {teams.length > 0 && (
         <Card>
-          <CardLabel>Teams</CardLabel>
+          <CardLabel>{t("teams")}</CardLabel>
           {teams.map((team) => {
             const href = `/${team.game}/team/${team.id}`;
             const active = pathname === href;

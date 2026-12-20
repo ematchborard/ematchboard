@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/lib/i18n";
 import type { Match, Team } from "@/lib/types";
+import LocalTime from "./LocalTime";
 
 // 大会グループの中の1行。リーグ名はグループヘッダーに出るのでここでは出さない。
 // 行全体が試合詳細(ラインナップ)ページへの1つのリンク。チームへのリンクは
@@ -31,6 +35,7 @@ export default function MatchRow({
   gameSlug: string;
   roundLabel?: string | null;
 }) {
+  const t = useT();
   const teamA = match.opponents[0]?.opponent ?? null;
   const teamB = match.opponents[1]?.opponent ?? null;
   const running = match.status === "running";
@@ -52,13 +57,6 @@ export default function MatchRow({
     match.streams_list.find((s) => s.official)?.raw_url ??
     match.streams_list[0]?.raw_url ??
     null;
-  const time = match.begin_at
-    ? new Intl.DateTimeFormat(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(match.begin_at))
-    : "TBD";
-
   return (
     <div className="relative px-4 py-3 transition-colors hover:bg-surface-hover">
       {/* 行全体を試合詳細(ラインナップ)ページへのリンクにする */}
@@ -79,8 +77,12 @@ export default function MatchRow({
             <span className="text-[10px] font-semibold uppercase text-muted">
               {match.status}
             </span>
+          ) : match.begin_at ? (
+            <span className="text-sm font-semibold tabular-nums">
+              <LocalTime iso={match.begin_at} mode="time" />
+            </span>
           ) : (
-            <span className="text-sm font-semibold tabular-nums">{time}</span>
+            <span className="text-sm font-semibold tabular-nums">TBD</span>
           )}
           <span className="mt-0.5 block text-[10px] text-muted">
             BO{match.number_of_games}
@@ -120,7 +122,7 @@ export default function MatchRow({
             rel="noopener noreferrer"
             className="pointer-events-auto shrink-0 rounded-lg bg-live px-3 py-1.5 text-xs font-bold text-on-live transition-opacity hover:opacity-90"
           >
-            Watch
+            {t("watch")}
           </a>
         )}
       </div>

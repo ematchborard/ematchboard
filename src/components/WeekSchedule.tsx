@@ -2,18 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DAY_MS, localDayStart } from "@/lib/date";
+import { useLanguage } from "@/lib/follow";
+import { localeTag, useT } from "@/lib/i18n";
+import { useTimezone } from "@/lib/timezone";
 import type { Match } from "@/lib/types";
 import TournamentGroups from "./TournamentGroups";
 
 // Weekビュー: 月曜はじまりの1週間を ‹ › で送る。
 // 週の境界はユーザーのタイムゾーン基準にしたいのでクライアント側で計算する
 // (サーバーは前後にパディングした広めの期間を取得して渡してくる)。
-
-const DAY_MS = 86_400_000;
-
-function localDayStart(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
 
 export default function WeekSchedule({
   matches,
@@ -26,6 +24,9 @@ export default function WeekSchedule({
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const { lang } = useLanguage();
+  const { resolvedTz } = useTimezone();
+  const t = useT();
 
   if (!mounted) {
     return (
@@ -37,25 +38,27 @@ export default function WeekSchedule({
     );
   }
 
-  const todayStart = localDayStart(new Date());
-  const dow = (new Date(todayStart).getDay() + 6) % 7; // 月曜=0
+  const todayStart = localDayStart(new Date(), resolvedTz);
+  const dow = (new Date(todayStart).getUTCDay() + 6) % 7; // 月曜=0
   const weekStart = todayStart - dow * DAY_MS + offset * 7 * DAY_MS;
 
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
+  const dateFormat = new Intl.DateTimeFormat(localeTag(lang), {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
-  const dayFormat = new Intl.DateTimeFormat(undefined, {
+  const dayFormat = new Intl.DateTimeFormat(localeTag(lang), {
     weekday: "short",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 
   const days = Array.from({ length: 7 }, (_, i) => weekStart + i * DAY_MS)
     .map((start) => ({
       start,
       matches: matches.filter(
-        (m) => m.begin_at && localDayStart(new Date(m.begin_at)) === start
+        (m) => m.begin_at && localDayStart(new Date(m.begin_at), resolvedTz) === start
       ),
     }))
     .filter((d) => d.matches.length > 0);
@@ -74,7 +77,7 @@ export default function WeekSchedule({
           {dateFormat.format(weekStart)} – {dateFormat.format(weekStart + 6 * DAY_MS)}
           {offset === 0 && (
             <span className="ml-1.5 text-[11px] font-normal text-brand">
-              This week
+              {t("thisWeek")}
             </span>
           )}
         </p>
@@ -89,7 +92,7 @@ export default function WeekSchedule({
 
       {days.length === 0 ? (
         <p className="rounded-xl border border-border-subtle bg-surface px-4 py-10 text-center text-sm text-muted">
-          No matches this week
+          {t("noMatchesThisWeek")}
         </p>
       ) : (
         days.map((day) => (
@@ -98,7 +101,7 @@ export default function WeekSchedule({
               {dayFormat.format(day.start)}
               {day.start === todayStart && (
                 <span className="ml-2 text-[11px] font-normal text-brand">
-                  Today
+                  {t("today")}
                 </span>
               )}
             </h3>

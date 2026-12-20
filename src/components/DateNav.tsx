@@ -3,38 +3,44 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DAY_MS, localDayStart, parseDateStr, toDateStr } from "@/lib/date";
+import { useLanguage } from "@/lib/follow";
+import { localeTag, useT } from "@/lib/i18n";
+import { useTimezone } from "@/lib/timezone";
 
 // Dayビューの日付ナビ: ‹ [ラベル+カレンダー] › 。
 // 日付はURL(?view=day&d=YYYY-MM-DD)で持つので、リンク遷移=サーバー再取得。
 // カレンダーはFotMob風のポップアップ(月送り、今日マーク、選択日ハイライト)。
+// 日付の区切り・表示はユーザーが選んだ言語/タイムゾーン基準(zoned値、UTC getterで読む)。
 
 function Calendar({
   basePath,
   selectedStart,
+  resolvedTz,
+  locale,
   onPick,
 }: {
   basePath: string;
   selectedStart: number;
+  resolvedTz: string;
+  locale: string;
   onPick: () => void;
 }) {
   const sel = new Date(selectedStart);
-  const [viewYear, setViewYear] = useState(sel.getFullYear());
-  const [viewMonth, setViewMonth] = useState(sel.getMonth());
+  const [viewYear, setViewYear] = useState(sel.getUTCFullYear());
+  const [viewMonth, setViewMonth] = useState(sel.getUTCMonth());
 
-  const todayStart = localDayStart(new Date());
-  const monthFirst = new Date(viewYear, viewMonth, 1);
-  const gridStart = monthFirst.getTime() - monthFirst.getDay() * DAY_MS; // 日曜はじまり
-  const cells = Array.from({ length: 42 }, (_, i) => {
-    const d = new Date(gridStart + i * DAY_MS);
-    return localDayStart(d);
-  });
-  const monthLabel = new Intl.DateTimeFormat(undefined, {
+  const todayStart = localDayStart(new Date(), resolvedTz);
+  const monthFirst = Date.UTC(viewYear, viewMonth, 1);
+  const gridStart = monthFirst - new Date(monthFirst).getUTCDay() * DAY_MS; // 日曜はじまり
+  const cells = Array.from({ length: 42 }, (_, i) => gridStart + i * DAY_MS);
+  const monthLabel = new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(monthFirst);
   const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(
-      new Date(2026, 1, 1 + i) // 2026-02-01は日曜
+    new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }).format(
+      Date.UTC(2026, 1, 1 + i) // 2026-02-01は日曜
     )
   );
 
@@ -73,13 +79,13 @@ function Calendar({
         ))}
         {cells.map((start) => {
           const d = new Date(start);
-          const inMonth = d.getMonth() === viewMonth;
+          const inMonth = d.getUTCMonth() === viewMonth;
           const isSelected = start === selectedStart;
           const isToday = start === todayStart;
           return (
             <Link
               key={start}
-              href={`${basePath}?view=day&d=${toDateStr(start)}`}
+              href={`${basePath}?view=day&d=${toDateStr(start, "UTC")}`}
               onClick={onPick}
               className={`rounded-lg py-1.5 text-xs tabular-nums transition-colors ${
                 isSelected
@@ -89,7 +95,7 @@ function Calendar({
                     : "text-muted/40 hover:bg-surface-hover"
               } ${isToday && !isSelected ? "font-bold text-brand" : ""}`}
             >
-              {d.getDate()}
+              {d.getUTCDate()}
             </Link>
           );
         })}
@@ -106,28 +112,33 @@ export default function DateNav({
   selectedDate: string;
 }) {
   const [calOpen, setCalOpen] = useState(false);
-  const selectedStart = parseDateStr(selectedDate) ?? localDayStart(new Date());
-  const todayStart = localDayStart(new Date());
+  const { lang } = useLanguage();
+  const { resolvedTz } = useTimezone();
+  const t = useT();
+  const locale = localeTag(lang);
+  const selectedStart = parseDateStr(selectedDate) ?? localDayStart(new Date(), resolvedTz);
+  const todayStart = localDayStart(new Date(), resolvedTz);
 
   const relLabel =
     selectedStart === todayStart
-      ? "Today"
+      ? t("today")
       : selectedStart === todayStart + DAY_MS
-        ? "Tomorrow"
+        ? t("tomorrow")
         : selectedStart === todayStart - DAY_MS
-          ? "Yesterday"
+          ? t("yesterday")
           : null;
-  const dateLabel = new Intl.DateTimeFormat(undefined, {
+  const dateLabel = new Intl.DateTimeFormat(locale, {
     weekday: "short",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   }).format(selectedStart);
 
   return (
     <div className="relative">
       <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface p-1">
         <Link
-          href={`${basePath}?view=day&d=${toDateStr(selectedStart - DAY_MS)}`}
+          href={`${basePath}?view=day&d=${toDateStr(selectedStart - DAY_MS, "UTC")}`}
           aria-label="Previous day"
           className="rounded-lg px-4 py-1.5 font-semibold text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
         >
@@ -163,7 +174,7 @@ export default function DateNav({
           </span>
         </button>
         <Link
-          href={`${basePath}?view=day&d=${toDateStr(selectedStart + DAY_MS)}`}
+          href={`${basePath}?view=day&d=${toDateStr(selectedStart + DAY_MS, "UTC")}`}
           aria-label="Next day"
           className="rounded-lg px-4 py-1.5 font-semibold text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
         >
@@ -174,6 +185,8 @@ export default function DateNav({
         <Calendar
           basePath={basePath}
           selectedStart={selectedStart}
+          resolvedTz={resolvedTz}
+          locale={locale}
           onPick={() => setCalOpen(false)}
         />
       )}
