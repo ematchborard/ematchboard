@@ -123,6 +123,7 @@ const DICT: Dict = {
   contact: { en: "Contact", ja: "Contact", ko: "Contact", zh: "Contact", pt: "Contact", es: "Contact", fr: "Contact", de: "Contact" },
   privacyPolicy: { en: "Privacy Policy", ja: "Privacy Policy", ko: "Privacy Policy", zh: "Privacy Policy", pt: "Privacy Policy", es: "Privacy Policy", fr: "Privacy Policy", de: "Privacy Policy" },
 
+  themeToggleAria: { en: "Switch theme", ja: "テーマを切り替え", ko: "테마 전환", zh: "切换主题", pt: "Alternar tema", es: "Cambiar tema", fr: "Changer de thème", de: "Thema wechseln" },
   settingsAria: { en: "Language & timezone settings", ja: "言語・タイムゾーン設定", ko: "언어 및 시간대 설정", zh: "语言和时区设置", pt: "Configurações de idioma e fuso horário", es: "Configuración de idioma y zona horaria", fr: "Paramètres de langue et de fuseau horaire", de: "Sprach- und Zeitzoneneinstellungen" },
   autoTz: { en: "Auto ({zone})", ja: "自動（{zone}）", ko: "자동 ({zone})", zh: "自动（{zone}）", pt: "Automático ({zone})", es: "Automático ({zone})", fr: "Auto ({zone})", de: "Automatisch ({zone})" },
 

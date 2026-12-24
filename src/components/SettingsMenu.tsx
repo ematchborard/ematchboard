@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import LanguageSelect from "./LanguageSelect";
+import ThemeToggle from "./ThemeToggle";
 import TimezoneSelect from "./TimezoneSelect";
 
-// スマホ幅用。言語・タイムゾーンの2つのセレクトを⚙ボタンの中にまとめる
-// (ヘッダーが狭く、Language+Timezoneを並べる余白がないため)。
+// スマホ幅用。言語・タイムゾーン・テーマ切替を⚙ボタンの中にまとめる
+// (ヘッダーが狭く、3つを並べる余白がないため)。
 
 export default function SettingsMenu() {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,7 @@ export default function SettingsMenu() {
         <div className="absolute right-0 top-full z-20 mt-1 flex w-48 flex-col gap-2 rounded-xl border border-border-subtle bg-surface p-2 shadow-xl shadow-black/40">
           <LanguageSelect />
           <TimezoneSelect />
+          <ThemeToggle />
         </div>
       )}
     </div>

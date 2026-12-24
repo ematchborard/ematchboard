@@ -96,10 +96,10 @@ export default async function RootLayout({
                 <GameSearch />
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <ThemeToggle />
                 <div className="hidden items-center gap-2 md:flex">
                   <LanguageSelect />
                   <TimezoneSelect />
+                  <ThemeToggle />
                 </div>
                 <div className="md:hidden">
                   <SettingsMenu />
